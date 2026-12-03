@@ -45,7 +45,7 @@ export function getPantographGeometry(rig, width, height) {
   return getGeometry(rig, width, height);
 }
 
-function drawArm(context, start, end, thickness) {
+function drawArm(context, start, end, thickness, armColor = "#ad7845") {
   const deltaX = end.x - start.x;
   const deltaY = end.y - start.y;
   const length = Math.hypot(deltaX, deltaY);
@@ -59,7 +59,7 @@ function drawArm(context, start, end, thickness) {
   context.lineWidth = thickness + 2;
   context.stroke();
 
-  context.strokeStyle = "#ad7845";
+  context.strokeStyle = armColor;
   context.lineWidth = thickness;
   context.stroke();
 
@@ -158,9 +158,32 @@ function drawScaledOutput(
   width,
   height,
   thickness,
+  wallBounds,
 ) {
+  const isInsideWall =
+    point.x >= wallBounds.x &&
+    point.x <= wallBounds.x + wallBounds.width &&
+    point.y >= wallBounds.y &&
+    point.y <= wallBounds.y + wallBounds.height;
+  const displayPoint = {
+    x: Math.max(wallBounds.x, Math.min(wallBounds.x + wallBounds.width, point.x)),
+    y: Math.max(wallBounds.y, Math.min(wallBounds.y + wallBounds.height, point.y)),
+  };
+
   context.save();
-  drawArm(context, origin, point, Math.max(2.5, thickness * 0.42));
+  context.beginPath();
+  context.rect(wallBounds.x, wallBounds.y, wallBounds.width, wallBounds.height);
+  context.clip();
+  drawArm(
+    context,
+    origin,
+    point,
+    Math.max(2.5, thickness * 0.42),
+    isInsideWall ? undefined : "#b5483d",
+  );
+  context.restore();
+
+  context.save();
 
   context.beginPath();
   context.arc(origin.x, origin.y, 4.5, 0, FULL_TURN);
@@ -173,19 +196,32 @@ function drawScaledOutput(
   context.shadowColor = "rgba(255, 224, 112, 0.9)";
   context.shadowBlur = 7 + pulse * 7;
   context.beginPath();
-  context.arc(point.x, point.y, 6 + pulse * 1.5, 0, FULL_TURN);
-  context.fillStyle = "rgba(143, 63, 54, 0.9)";
+  context.arc(displayPoint.x, displayPoint.y, 6 + pulse * 1.5, 0, FULL_TURN);
+  context.fillStyle = isInsideWall
+    ? "rgba(143, 63, 54, 0.9)"
+    : "rgba(181, 72, 61, 0.95)";
   context.fill();
   context.shadowBlur = 0;
   context.strokeStyle = "#f1d58e";
   context.lineWidth = 1.5;
   context.stroke();
 
-  const label = `${scale.toFixed(1)}x`;
+  if (!isInsideWall) {
+    context.beginPath();
+    context.arc(displayPoint.x, displayPoint.y, 9 + pulse * 2, 0, FULL_TURN);
+    context.strokeStyle = "#b5483d";
+    context.lineWidth = 2;
+    context.stroke();
+  }
+
+  const label = isInsideWall ? `${scale.toFixed(1)}x` : `${scale.toFixed(1)}x OUT`;
   context.font = "bold 9px Georgia, serif";
   const labelWidth = context.measureText(label).width;
-  const labelX = Math.max(4, Math.min(width - labelWidth - 4, point.x + 8));
-  const labelY = Math.max(12, Math.min(height - 4, point.y - 5));
+  const labelX = Math.max(
+    4,
+    Math.min(width - labelWidth - 4, displayPoint.x + 8),
+  );
+  const labelY = Math.max(12, Math.min(height - 4, displayPoint.y - 5));
   context.textAlign = "left";
   context.textBaseline = "bottom";
   context.lineJoin = "round";
@@ -273,6 +309,7 @@ export function renderPantographRig(
     width,
     height,
     thickness,
+    wallBounds,
   );
   context.restore();
 }

@@ -1,5 +1,9 @@
+import { mapMiniaturePoint } from "./pantograph.js";
+
 const FULL_TURN = Math.PI * 2;
 const MIN_POINT_DISTANCE = 3;
+const ACCURACY_SECTORS = 64;
+const RADIAL_TOLERANCE = 0.18;
 
 export function createBlueprintTrace() {
   return {
@@ -13,21 +17,29 @@ export function clearBlueprintTrace(trace) {
   trace.activeStroke = null;
 }
 
-function appendPoint(stroke, point, minimumDistance) {
+function appendPoint(stroke, point, scale, minimumDistance) {
   const previousPoint = stroke[stroke.length - 1];
 
   if (
     previousPoint &&
     Math.hypot(point.x - previousPoint.x, point.y - previousPoint.y) <
-      minimumDistance
+      minimumDistance &&
+    Math.abs(scale - previousPoint.scale) < 0.02
   ) {
     return;
   }
 
-  stroke.push({ x: point.x, y: point.y });
+  stroke.push({ x: point.x, y: point.y, scale });
 }
 
-export function updateBlueprintTrace(trace, input, needle, pivot, radius) {
+export function updateBlueprintTrace(
+  trace,
+  input,
+  needle,
+  pivot,
+  radius,
+  scale,
+) {
   if (input.buttonsPressed.has(2)) {
     clearBlueprintTrace(trace);
   }
@@ -55,6 +67,7 @@ export function updateBlueprintTrace(trace, input, needle, pivot, radius) {
         x: (needle.x - pivot.x) / radius,
         y: (needle.y - pivot.y) / radius,
       },
+      scale,
       MIN_POINT_DISTANCE / radius,
     );
   }
@@ -62,6 +75,138 @@ export function updateBlueprintTrace(trace, input, needle, pivot, radius) {
   if (!isTracing && (traceEnded || !traceStarted)) {
     trace.activeStroke = null;
   }
+}
+
+function mapTracePoint(point, wallBounds, radius) {
+  return mapMiniaturePoint(
+    { x: point.x * radius, y: point.y * radius },
+    { x: 0, y: 0 },
+    wallBounds.origin,
+    point.scale,
+  );
+}
+
+function isInsideWall(point, wallBounds) {
+  return (
+    point.x >= wallBounds.x &&
+    point.x <= wallBounds.x + wallBounds.width &&
+    point.y >= wallBounds.y &&
+    point.y <= wallBounds.y + wallBounds.height
+  );
+}
+
+export function evaluateTraceAccuracy(trace, wallBounds, radius) {
+  const coveredSectors = new Set();
+  let boundaryViolations = 0;
+  let sampleCount = 0;
+
+  if (radius <= 0) {
+    return {
+      accuracy: 0,
+      coveredSectors: 0,
+      totalSectors: ACCURACY_SECTORS,
+      boundaryViolations,
+      sampleCount,
+    };
+  }
+
+  for (const stroke of trace.strokes) {
+    for (const point of stroke) {
+      sampleCount += 1;
+      const outputPoint = mapTracePoint(point, wallBounds, radius);
+      const insideWall = isInsideWall(outputPoint, wallBounds);
+
+      if (!insideWall) {
+        boundaryViolations += 1;
+      }
+
+      const radialError = Math.abs(Math.hypot(point.x, point.y) - 1);
+      if (!insideWall || radialError > RADIAL_TOLERANCE) {
+        continue;
+      }
+
+      const angle = Math.atan2(point.y, point.x);
+      const normalizedAngle = angle < 0 ? angle + FULL_TURN : angle;
+      const sector = Math.round(
+        (normalizedAngle / FULL_TURN) * ACCURACY_SECTORS,
+      ) % ACCURACY_SECTORS;
+      coveredSectors.add(sector);
+    }
+  }
+
+  return {
+    accuracy: Math.round((coveredSectors.size / ACCURACY_SECTORS) * 100),
+    coveredSectors: coveredSectors.size,
+    totalSectors: ACCURACY_SECTORS,
+    boundaryViolations,
+    sampleCount,
+  };
+}
+
+export function renderWallTrace(
+  context,
+  trace,
+  wallBounds,
+  radius,
+  width,
+  height,
+) {
+  const score = evaluateTraceAccuracy(trace, wallBounds, radius);
+
+  context.save();
+  context.beginPath();
+  context.rect(wallBounds.x, wallBounds.y, wallBounds.width, wallBounds.height);
+  context.clip();
+  context.strokeStyle = "#315b6a";
+  context.fillStyle = "#315b6a";
+  context.lineWidth = Math.max(1.5, Math.min(3, width * 0.0035));
+  context.lineCap = "round";
+  context.lineJoin = "round";
+
+  for (const stroke of trace.strokes) {
+    if (stroke.length === 0) {
+      continue;
+    }
+
+    if (stroke.length === 1) {
+      const point = mapTracePoint(stroke[0], wallBounds, radius);
+      if (isInsideWall(point, wallBounds)) {
+        context.beginPath();
+        context.arc(point.x, point.y, 2, 0, FULL_TURN);
+        context.fill();
+      }
+      continue;
+    }
+
+    const firstPoint = mapTracePoint(stroke[0], wallBounds, radius);
+    context.beginPath();
+    context.moveTo(firstPoint.x, firstPoint.y);
+    for (let point = 1; point < stroke.length; point += 1) {
+      const outputPoint = mapTracePoint(stroke[point], wallBounds, radius);
+      context.lineTo(outputPoint.x, outputPoint.y);
+    }
+    context.stroke();
+  }
+  context.restore();
+
+  const labelSize = Math.max(7, Math.min(10, width * 0.012));
+  const labelY = Math.min(
+    height - labelSize,
+    wallBounds.y + wallBounds.height + labelSize * 1.4,
+  );
+  const label = `ACC ${score.accuracy}% | OUT ${score.boundaryViolations}`;
+  context.save();
+  context.font = `bold ${labelSize}px Georgia, serif`;
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  context.lineWidth = 2.5;
+  context.strokeStyle = "#eadcb7";
+  context.strokeText(label, wallBounds.x + wallBounds.width / 2, labelY);
+  context.fillStyle = "#514733";
+  context.fillText(label, wallBounds.x + wallBounds.width / 2, labelY);
+  context.restore();
+
+  return score;
 }
 
 function drawBlueprintGuide(context, pivot, radius) {

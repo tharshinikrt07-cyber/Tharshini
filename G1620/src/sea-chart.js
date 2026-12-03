@@ -48,8 +48,8 @@ function getWallBoundsFromLayout(layout) {
     width: wallWidth,
     height: wallHeight,
     origin: {
-      x: x + wallWidth * 0.08,
-      y: y + wallHeight * 0.58,
+      x: x + wallWidth * 0.5,
+      y: y + wallHeight * 0.5,
     },
   };
 }

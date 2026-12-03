@@ -3,6 +3,7 @@ import { createInputController } from "./input.js";
 import {
   createBlueprintTrace,
   renderBlueprintTrace,
+  renderWallTrace,
   updateBlueprintTrace,
 } from "./blueprint.js";
 import {
@@ -56,6 +57,7 @@ function update(deltaSeconds) {
     geometry.needle,
     geometry.pivot,
     geometry.armLength,
+    pantographRig.scale,
   );
 }
 
@@ -64,6 +66,14 @@ function render() {
   const wallBounds = getWallBounds(canvasWidth, canvasHeight);
   const geometry = getPantographGeometry(
     pantographRig,
+    canvasWidth,
+    canvasHeight,
+  );
+  renderWallTrace(
+    context,
+    blueprintTrace,
+    wallBounds,
+    geometry.armLength,
     canvasWidth,
     canvasHeight,
   );
