@@ -13,6 +13,11 @@ import {
   updatePantographRig,
 } from "./pantograph.js";
 import { getWallBounds, renderSeaChart } from "./sea-chart.js";
+import {
+  createPressureSystem,
+  renderPressureGauge,
+  updatePressure,
+} from "./pressure.js";
 
 const MAX_DELTA_SECONDS = 0.1;
 const canvas = document.getElementById("game-canvas");
@@ -31,6 +36,7 @@ const gameState = createInitialGameState();
 export const inputController = createInputController(canvas);
 export const pantographRig = createPantographRig();
 export const blueprintTrace = createBlueprintTrace();
+export const pressureSystem = createPressureSystem();
 let canvasWidth = 0;
 let canvasHeight = 0;
 let elapsedSeconds = 0;
@@ -39,6 +45,8 @@ let previousFrameTime = null;
 function update(deltaSeconds) {
   elapsedSeconds += deltaSeconds;
   const input = inputController.getSnapshot();
+  const previousAzimuth = pantographRig.azimuth;
+  const previousScale = pantographRig.scale;
   updatePantographRig(
     pantographRig,
     input,
@@ -46,6 +54,21 @@ function update(deltaSeconds) {
     canvasWidth,
     canvasHeight,
   );
+  const azimuthDifference = pantographRig.azimuth - previousAzimuth;
+  const azimuthChange = Math.atan2(
+    Math.sin(azimuthDifference),
+    Math.cos(azimuthDifference),
+  );
+  updatePressure(pressureSystem, {
+    azimuthChange,
+    scaleChange: pantographRig.scale - previousScale,
+    isTracing:
+      input.buttonsDown.has(0) ||
+      input.buttonsPressed.has(0) ||
+      input.actionsDown.has("confirm") ||
+      input.actionsPressed.has("confirm"),
+    deltaSeconds,
+  });
   const geometry = getPantographGeometry(
     pantographRig,
     canvasWidth,
@@ -63,6 +86,7 @@ function update(deltaSeconds) {
 
 function render() {
   renderSeaChart(context, canvasWidth, canvasHeight, elapsedSeconds);
+  renderPressureGauge(context, pressureSystem, canvasWidth, canvasHeight);
   const wallBounds = getWallBounds(canvasWidth, canvasHeight);
   const geometry = getPantographGeometry(
     pantographRig,
