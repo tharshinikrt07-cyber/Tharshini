@@ -9,12 +9,14 @@ export function createBlueprintTrace() {
   return {
     strokes: [],
     activeStroke: null,
+    wasBlocked: false,
   };
 }
 
 export function clearBlueprintTrace(trace) {
   trace.strokes.length = 0;
   trace.activeStroke = null;
+  trace.wasBlocked = false;
 }
 
 function appendPoint(stroke, point, scale, minimumDistance) {
@@ -39,6 +41,7 @@ export function updateBlueprintTrace(
   pivot,
   radius,
   scale,
+  routeBlocked = false,
 ) {
   if (input.buttonsPressed.has(2)) {
     clearBlueprintTrace(trace);
@@ -55,9 +58,17 @@ export function updateBlueprintTrace(
   const traceEnded =
     input.buttonsReleased.has(0) || input.actionsReleased.has("confirm");
 
-  if (traceStarted) {
+  if (routeBlocked) {
+    trace.activeStroke = null;
+    trace.wasBlocked = isTracing;
+    return;
+  }
+
+  const shouldResume = trace.wasBlocked && isTracing;
+  if (traceStarted || shouldResume) {
     trace.activeStroke = [];
     trace.strokes.push(trace.activeStroke);
+    trace.wasBlocked = false;
   }
 
   if (trace.activeStroke && (isTracing || traceEnded)) {
@@ -74,6 +85,7 @@ export function updateBlueprintTrace(
 
   if (!isTracing && (traceEnded || !traceStarted)) {
     trace.activeStroke = null;
+    trace.wasBlocked = false;
   }
 }
 

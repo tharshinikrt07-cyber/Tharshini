@@ -14,6 +14,7 @@ import {
 import {
   createPantographRig,
   getPantographGeometry,
+  mapMiniaturePoint,
   renderPantographRig,
   updatePantographRig,
 } from "./pantograph.js";
@@ -25,6 +26,11 @@ import {
   renderPressureGauge,
   updatePressure,
 } from "./pressure.js";
+import {
+  createStormSystem,
+  renderStormSystem,
+  updateStormSystem,
+} from "./storms.js";
 
 const MAX_DELTA_SECONDS = 0.1;
 const canvas = document.getElementById("game-canvas");
@@ -44,6 +50,7 @@ export const inputController = createInputController(canvas);
 export const pantographRig = createPantographRig();
 export const blueprintTrace = createBlueprintTrace();
 export const pressureSystem = createPressureSystem();
+export const stormSystem = createStormSystem();
 let canvasWidth = 0;
 let canvasHeight = 0;
 let elapsedSeconds = 0;
@@ -68,6 +75,10 @@ function restartGame() {
 }
 
 function update(deltaSeconds) {
+  if (canvasWidth <= 0 || canvasHeight <= 0) {
+    return;
+  }
+
   elapsedSeconds += deltaSeconds;
   const input = inputController.getSnapshot();
 
@@ -125,6 +136,24 @@ function update(deltaSeconds) {
     canvasWidth,
     canvasHeight,
   );
+  const wallBounds = getWallBounds(canvasWidth, canvasHeight);
+  const outputPoint = mapMiniaturePoint(
+    geometry.needle,
+    geometry.pivot,
+    wallBounds.origin,
+    pantographRig.scale,
+  );
+  updateStormSystem(
+    stormSystem,
+    deltaSeconds,
+    canvasWidth,
+    canvasHeight,
+    geometry.pivot,
+    geometry.armLength,
+    wallBounds,
+    geometry.needle,
+    outputPoint,
+  );
   updateBlueprintTrace(
     blueprintTrace,
     input,
@@ -132,6 +161,7 @@ function update(deltaSeconds) {
     geometry.pivot,
     geometry.armLength,
     pantographRig.scale,
+    stormSystem.blocked,
   );
 }
 
@@ -168,6 +198,7 @@ function render() {
     elapsedSeconds,
     wallBounds,
   );
+  renderStormSystem(context, stormSystem, canvasWidth, canvasHeight);
   if (gameState.screen === GAME_STATES.GAME_OVER) {
     renderPressureFailure(context, pressureSystem, canvasWidth, canvasHeight);
   }
