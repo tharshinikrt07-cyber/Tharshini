@@ -90,7 +90,6 @@ function drawPanel(context, x, y, width, height, accentColor = "#836b45") {
 
 function drawTutorial(context, progress, width, height, fontSize) {
   const panelWidth = Math.min(width - 24, 460);
-  const lineHeight = fontSize * 1.5;
   const panelHeight = fontSize * 5 + 28;
   const panelX = 12;
   const panelY = Math.max(58, height * 0.19);
