@@ -4,6 +4,7 @@ export const LEVEL_ONE_ACCURACY_GOAL = 40;
 
 const ROTATION_PRACTICE_TARGET = 0.3;
 const SCALE_PRACTICE_TARGET = 0.1;
+const PRACTICE_TARGET_TOLERANCE = Number.EPSILON * 8;
 
 const TUTORIAL_STEPS = Object.freeze([
   Object.freeze({
@@ -51,12 +52,18 @@ export function updateLevelOneProgress(
 
   if (progress.tutorialStep === 0) {
     progress.rotationPractice += Math.abs(azimuthChange);
-    if (progress.rotationPractice >= ROTATION_PRACTICE_TARGET) {
+    if (
+      progress.rotationPractice + PRACTICE_TARGET_TOLERANCE >=
+      ROTATION_PRACTICE_TARGET
+    ) {
       progress.tutorialStep = 1;
     }
   } else if (progress.tutorialStep === 1) {
     progress.scalePractice += Math.abs(scaleChange);
-    if (progress.scalePractice >= SCALE_PRACTICE_TARGET) {
+    if (
+      progress.scalePractice + PRACTICE_TARGET_TOLERANCE >=
+      SCALE_PRACTICE_TARGET
+    ) {
       progress.tutorialStep = 2;
     }
   }
@@ -84,7 +91,15 @@ function drawPanel(context, x, y, width, height, accentColor = "#836b45") {
 function drawMenu(context, width, height, fontSize) {
   const panelWidth = Math.min(width - 24, 440);
   const lineHeight = fontSize * 1.65;
-  const panelHeight = fontSize * 2.4 + lineHeight * 4 + 30;
+  const lines = [
+    "Calm chart - no storms.",
+    `Trace ${LEVEL_ONE_ACCURACY_GOAL}% of the wall sectors to finish.`,
+    "A/D turn | W/S scale | Space or left-drag trace",
+    "Hold V to vent before pressure reaches the redline.",
+    "Press L for Level 2: linked nodes and shifting storms.",
+  ];
+  const panelHeight =
+    fontSize * 2.4 + lineHeight * lines.length + 30;
   const panelX = (width - panelWidth) / 2;
   const panelY = (height - panelHeight) / 2;
 
@@ -100,12 +115,6 @@ function drawMenu(context, width, height, fontSize) {
   );
   context.font = `${fontSize}px Georgia, serif`;
 
-  const lines = [
-    "Calm chart - no storms.",
-    `Trace ${LEVEL_ONE_ACCURACY_GOAL}% of the wall sectors to finish.`,
-    "A/D turn | W/S scale | Space or left-drag trace",
-    "Hold V to vent before pressure reaches the redline.",
-  ];
   lines.forEach((line, index) => {
     context.fillText(
       line,
@@ -117,7 +126,7 @@ function drawMenu(context, width, height, fontSize) {
   context.fillStyle = "#8f4338";
   context.font = `bold ${fontSize}px Georgia, serif`;
   context.fillText(
-    "PRESS ANY CONTROL OR CLICK TO BEGIN",
+    "ENTER / SPACE / CLICK: LEVEL 1",
     width / 2,
     panelY + panelHeight - fontSize * 1.1,
   );

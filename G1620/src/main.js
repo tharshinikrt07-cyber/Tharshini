@@ -25,6 +25,12 @@ import {
   updateLevelOneProgress,
 } from "./level-one.js";
 import {
+  createLevelTwoState,
+  renderLevelTwo,
+  updateLevelTwo,
+  updateLevelTwoRig,
+} from "./level-two.js";
+import {
   createPressureSystem,
   PRESSURE_REDLINE,
   renderPressureFailure,
@@ -51,6 +57,8 @@ export const pantographRig = createPantographRig();
 export const blueprintTrace = createBlueprintTrace();
 export const pressureSystem = createPressureSystem();
 export let levelOneProgress = createLevelOneProgress();
+export let levelTwoState = null;
+export let activeLevel = 1;
 let canvasWidth = 0;
 let canvasHeight = 0;
 let elapsedSeconds = 0;
@@ -66,13 +74,38 @@ function hasStartInput(input) {
 }
 
 function restartGame() {
-  pantographRig.azimuth = 0;
-  pantographRig.scale = 1;
-  clearBlueprintTrace(blueprintTrace);
   pressureSystem.value = 0;
   pressureSystem.isVenting = false;
-  levelOneProgress = createLevelOneProgress();
+  if (activeLevel === 2) {
+    levelTwoState = createLevelTwoState();
+  } else {
+    pantographRig.azimuth = 0;
+    pantographRig.scale = 1;
+    clearBlueprintTrace(blueprintTrace);
+    levelOneProgress = createLevelOneProgress();
+  }
   gameState = transitionGameState(gameState, GAME_STATES.PLAYING);
+}
+
+function updateLevelOneRig(input, deltaSeconds) {
+  const previousAzimuth = pantographRig.azimuth;
+  const previousScale = pantographRig.scale;
+  updatePantographRig(
+    pantographRig,
+    input,
+    deltaSeconds,
+    canvasWidth,
+    canvasHeight,
+  );
+  const azimuthDifference = pantographRig.azimuth - previousAzimuth;
+
+  return {
+    azimuthChange: Math.atan2(
+      Math.sin(azimuthDifference),
+      Math.cos(azimuthDifference),
+    ),
+    scaleChange: pantographRig.scale - previousScale,
+  };
 }
 
 function update(deltaSeconds) {
@@ -94,33 +127,36 @@ function update(deltaSeconds) {
   }
 
   if (gameState.screen === GAME_STATES.MENU) {
-    if (!hasStartInput(input)) {
-      return;
+    if (input.actionsPressed.has("startLevelTwo")) {
+      activeLevel = 2;
+      levelTwoState = createLevelTwoState();
+      gameState = transitionGameState(gameState, GAME_STATES.PLAYING);
+    } else {
+      if (!hasStartInput(input)) {
+        return;
+      }
+      activeLevel = 1;
+      gameState = transitionGameState(gameState, GAME_STATES.PLAYING);
     }
-    gameState = transitionGameState(gameState, GAME_STATES.PLAYING);
   }
 
   if (gameState.screen !== GAME_STATES.PLAYING) {
     return;
   }
 
-  const previousAzimuth = pantographRig.azimuth;
-  const previousScale = pantographRig.scale;
-  updatePantographRig(
-    pantographRig,
-    input,
-    deltaSeconds,
-    canvasWidth,
-    canvasHeight,
-  );
-  const azimuthDifference = pantographRig.azimuth - previousAzimuth;
-  const azimuthChange = Math.atan2(
-    Math.sin(azimuthDifference),
-    Math.cos(azimuthDifference),
-  );
+  const movement =
+    activeLevel === 2
+      ? updateLevelTwoRig(
+          levelTwoState,
+          input,
+          deltaSeconds,
+          canvasWidth,
+          canvasHeight,
+        )
+      : updateLevelOneRig(input, deltaSeconds);
   updatePressure(pressureSystem, {
-    azimuthChange,
-    scaleChange: pantographRig.scale - previousScale,
+    azimuthChange: movement.azimuthChange,
+    scaleChange: movement.scaleChange,
     isTracing:
       input.buttonsDown.has(0) ||
       input.buttonsPressed.has(0) ||
@@ -132,6 +168,20 @@ function update(deltaSeconds) {
   if (pressureSystem.value >= PRESSURE_REDLINE) {
     pressureSystem.isVenting = false;
     gameState = transitionGameState(gameState, GAME_STATES.GAME_OVER);
+    return;
+  }
+
+  if (activeLevel === 2) {
+    updateLevelTwo(
+      levelTwoState,
+      input,
+      deltaSeconds,
+      canvasWidth,
+      canvasHeight,
+    );
+    if (levelTwoState.completed) {
+      gameState = transitionGameState(gameState, GAME_STATES.LEVEL_COMPLETE);
+    }
     return;
   }
 
@@ -155,8 +205,8 @@ function update(deltaSeconds) {
     geometry.armLength,
   );
   updateLevelOneProgress(levelOneProgress, {
-    azimuthChange,
-    scaleChange: pantographRig.scale - previousScale,
+    azimuthChange: movement.azimuthChange,
+    scaleChange: movement.scaleChange,
     accuracy,
   });
   if (levelOneProgress.completed) {
@@ -165,45 +215,62 @@ function update(deltaSeconds) {
 }
 
 function render() {
-  renderSeaChart(context, canvasWidth, canvasHeight, elapsedSeconds);
+  const isLevelTwo = activeLevel === 2 && levelTwoState;
+  renderSeaChart(context, canvasWidth, canvasHeight, elapsedSeconds, {
+    drawWall: !isLevelTwo,
+    sectorLabel: isLevelTwo
+      ? "DECLINATION STORMS - SECTOR 02"
+      : "CALM TIDE - SECTOR 01",
+  });
   renderPressureGauge(context, pressureSystem, canvasWidth, canvasHeight);
-  const wallBounds = getWallBounds(canvasWidth, canvasHeight);
-  const geometry = getPantographGeometry(
-    pantographRig,
-    canvasWidth,
-    canvasHeight,
-  );
-  renderWallTrace(
-    context,
-    blueprintTrace,
-    wallBounds,
-    geometry.armLength,
-    canvasWidth,
-    canvasHeight,
-  );
-  renderBlueprintTrace(
-    context,
-    blueprintTrace,
-    geometry.pivot,
-    geometry.armLength,
-    canvasWidth,
-    canvasHeight,
-  );
-  renderPantographRig(
-    context,
-    pantographRig,
-    canvasWidth,
-    canvasHeight,
-    elapsedSeconds,
-    wallBounds,
-  );
-  renderLevelOne(
-    context,
-    levelOneProgress,
-    gameState.screen,
-    canvasWidth,
-    canvasHeight,
-  );
+  if (isLevelTwo) {
+    renderLevelTwo(
+      context,
+      levelTwoState,
+      gameState.screen,
+      canvasWidth,
+      canvasHeight,
+      elapsedSeconds,
+    );
+  } else {
+    const wallBounds = getWallBounds(canvasWidth, canvasHeight);
+    const geometry = getPantographGeometry(
+      pantographRig,
+      canvasWidth,
+      canvasHeight,
+    );
+    renderWallTrace(
+      context,
+      blueprintTrace,
+      wallBounds,
+      geometry.armLength,
+      canvasWidth,
+      canvasHeight,
+    );
+    renderBlueprintTrace(
+      context,
+      blueprintTrace,
+      geometry.pivot,
+      geometry.armLength,
+      canvasWidth,
+      canvasHeight,
+    );
+    renderPantographRig(
+      context,
+      pantographRig,
+      canvasWidth,
+      canvasHeight,
+      elapsedSeconds,
+      wallBounds,
+    );
+    renderLevelOne(
+      context,
+      levelOneProgress,
+      gameState.screen,
+      canvasWidth,
+      canvasHeight,
+    );
+  }
   if (gameState.screen === GAME_STATES.GAME_OVER) {
     renderPressureFailure(context, pressureSystem, canvasWidth, canvasHeight);
   }

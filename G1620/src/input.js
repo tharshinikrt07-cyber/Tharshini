@@ -7,6 +7,11 @@ export const CONTROL_BINDINGS = Object.freeze({
   pause: Object.freeze(["Escape", "KeyP"]),
   restart: Object.freeze(["KeyR"]),
   vent: Object.freeze(["KeyV"]),
+  startLevelTwo: Object.freeze(["KeyL"]),
+  selectNodeOne: Object.freeze(["Digit1"]),
+  selectNodeTwo: Object.freeze(["Digit2"]),
+  selectNodeThree: Object.freeze(["Digit3"]),
+  nextNode: Object.freeze(["Tab"]),
   primaryPointer: Object.freeze(["Mouse0"]),
   secondaryPointer: Object.freeze(["Mouse2"]),
 });

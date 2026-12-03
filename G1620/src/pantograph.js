@@ -9,10 +9,16 @@ function normalizeAngle(angle) {
   return ((angle % FULL_TURN) + FULL_TURN) % FULL_TURN;
 }
 
-function getGeometry(rig, width, height) {
-  const armLength = Math.min(width, height) * 0.14;
+function getGeometry(rig, width, height, layout) {
+  const armLength =
+    layout && Number.isFinite(layout.armLength)
+      ? layout.armLength
+      : Math.min(width, height) * 0.14;
   const offsetLength = armLength * 0.34;
-  const pivot = { x: width * 0.47, y: height * 0.51 };
+  const pivot =
+    layout && layout.pivot
+      ? layout.pivot
+      : { x: width * 0.47, y: height * 0.51 };
   const direction = {
     x: Math.cos(rig.azimuth),
     y: Math.sin(rig.azimuth),
@@ -41,8 +47,8 @@ function getGeometry(rig, width, height) {
   };
 }
 
-export function getPantographGeometry(rig, width, height) {
-  return getGeometry(rig, width, height);
+export function getPantographGeometry(rig, width, height, layout) {
+  return getGeometry(rig, width, height, layout);
 }
 
 function drawArm(context, start, end, thickness, armColor = "#ad7845") {
@@ -108,7 +114,14 @@ export function mapMiniaturePoint(point, sourceOrigin, targetOrigin, scale) {
   };
 }
 
-export function updatePantographRig(rig, input, deltaSeconds, width, height) {
+export function updatePantographRig(
+  rig,
+  input,
+  deltaSeconds,
+  width,
+  height,
+  layout,
+) {
   const turn =
     Number(input.actionsDown.has("moveRight")) -
     Number(input.actionsDown.has("moveLeft"));
@@ -139,7 +152,7 @@ export function updatePantographRig(rig, input, deltaSeconds, width, height) {
     input.buttonsDown.has(0) || input.buttonsPressed.has(0);
 
   if (input.pointer.inside && isAiming) {
-    const { pivot } = getGeometry(rig, width, height);
+    const { pivot } = getGeometry(rig, width, height, layout);
     const deltaX = input.pointer.x - pivot.x;
     const deltaY = input.pointer.y - pivot.y;
 
@@ -240,12 +253,13 @@ export function renderPantographRig(
   height,
   elapsedSeconds,
   wallBounds,
+  layout,
 ) {
   if (width <= 0 || height <= 0) {
     return;
   }
 
-  const geometry = getGeometry(rig, width, height);
+  const geometry = getGeometry(rig, width, height, layout);
   const scaledPoint = mapMiniaturePoint(
     geometry.needle,
     geometry.pivot,

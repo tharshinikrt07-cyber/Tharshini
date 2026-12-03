@@ -13,7 +13,7 @@ const COLORS = Object.freeze({
   roseGold: "#d5b66e",
 });
 
-function getChartLayout(width, height) {
+export function getChartLayout(width, height) {
   const margin = Math.max(8, Math.min(24, Math.min(width, height) * 0.035));
   const headerHeight = Math.max(20, Math.min(28, height * 0.07));
   const footerHeight = Math.max(14, Math.min(20, height * 0.05));
@@ -298,7 +298,12 @@ function drawCompassRose(context, centerX, centerY, radius, labelSize) {
   context.restore();
 }
 
-function drawGiantWall(context, wall, labelSize) {
+export function renderGiantWall(
+  context,
+  wall,
+  labelSize,
+  label = "GIANT WALL - 01",
+) {
   const { x: wallX, y: wallY, width: wallWidth, height: wallHeight } = wall;
   const towerWidth = wallWidth * 0.16;
   const towerHeight = wallHeight * 0.34;
@@ -390,11 +395,17 @@ function drawGiantWall(context, wall, labelSize) {
   context.font = `${labelSize}px Georgia, serif`;
   context.textAlign = "center";
   context.textBaseline = "bottom";
-  context.fillText("GIANT WALL - 01", wallX + wallWidth / 2, wallY - labelSize * 0.65);
+  context.fillText(label, wallX + wallWidth / 2, wallY - labelSize * 0.65);
   context.restore();
 }
 
-export function renderSeaChart(context, width, height, elapsedSeconds) {
+export function renderSeaChart(
+  context,
+  width,
+  height,
+  elapsedSeconds,
+  options = {},
+) {
   if (width <= 0 || height <= 0) {
     return;
   }
@@ -427,7 +438,9 @@ export function renderSeaChart(context, width, height, elapsedSeconds) {
     Math.min(chartWidth * 0.1, chartHeight * 0.13),
     labelSize,
   );
-  drawGiantWall(context, wall, labelSize);
+  if (options.drawWall !== false) {
+    renderGiantWall(context, wall, labelSize);
+  }
 
   context.strokeStyle = COLORS.border;
   context.lineWidth = 1.2;
@@ -442,7 +455,11 @@ export function renderSeaChart(context, width, height, elapsedSeconds) {
   context.textAlign = "left";
   context.fillText("CARTOGRAPHER'S PASSAGE", margin, margin + headerHeight * 0.5);
   context.textAlign = "right";
-  context.fillText("CALM TIDE - SECTOR 01", width - margin, margin + headerHeight * 0.5);
+  context.fillText(
+    options.sectorLabel || "CALM TIDE - SECTOR 01",
+    width - margin,
+    margin + headerHeight * 0.5,
+  );
   context.font = `${Math.max(8, labelSize - 1)}px Georgia, serif`;
   context.textAlign = "left";
   context.fillText("G1620 - NORTH ATLANTIC CHART", margin, footerTextY);

@@ -82,11 +82,14 @@ export function updateStormSystem(
   wallBounds,
   routeStart,
   routeEnd,
+  zoneScale = 1,
 ) {
   if (
     !stormSystem ||
     !Number.isFinite(deltaSeconds) ||
     deltaSeconds < 0 ||
+    !Number.isFinite(zoneScale) ||
+    zoneScale <= 0 ||
     width <= 0 ||
     height <= 0 ||
     radius <= 0
@@ -127,8 +130,8 @@ export function updateStormSystem(
         referenceRoute.start.y +
         (referenceRoute.end.y - referenceRoute.start.y) * progress +
         perpendicular.y * sideOffset,
-      radiusX: Math.max(12, minimumDimension * 0.045),
-      radiusY: Math.max(10, minimumDimension * 0.05),
+      radiusX: Math.max(12, minimumDimension * 0.045) * zoneScale,
+      radiusY: Math.max(10, minimumDimension * 0.05) * zoneScale,
     };
   });
 
@@ -139,7 +142,13 @@ export function updateStormSystem(
   stormSystem.warning = distances.some((distance) => distance <= 1.7);
 }
 
-export function renderStormSystem(context, stormSystem, width, height) {
+export function renderStormSystem(
+  context,
+  stormSystem,
+  width,
+  height,
+  showWarning = true,
+) {
   if (width <= 0 || height <= 0) {
     return;
   }
@@ -215,7 +224,7 @@ export function renderStormSystem(context, stormSystem, width, height) {
     context.restore();
   }
 
-  if (!stormSystem.warning) {
+  if (!showWarning || !stormSystem.warning) {
     return;
   }
 
