@@ -56,8 +56,31 @@ export function getLevelTwoNodeLayout(nodeIndex, width, height) {
   }
 
   const chart = getChartLayout(width, height);
-  const rowHeight = chart.chartHeight / LEVEL_TWO_NODE_COUNT;
-  const centerY = chart.chartY + rowHeight * (nodeIndex + 0.5);
+  const shortViewport = height < 400;
+  const armLength =
+    Math.min(width, height) * (shortViewport ? 0.055 : 0.075);
+  const baseTopInset =
+    width < 520 ? Math.min(40, chart.chartHeight * 0.12) : 0;
+  const statusFontSize = Math.max(8, Math.min(11, width * 0.014));
+  const statusBottom = 54 + statusFontSize * 4.1 + 12;
+  const firstCenterWithoutInset =
+    chart.chartY + chart.chartHeight / (LEVEL_TWO_NODE_COUNT * 2);
+  const requiredTopInset = shortViewport
+    ? Math.max(
+        0,
+        ((statusBottom + armLength + 12 - firstCenterWithoutInset) *
+          LEVEL_TWO_NODE_COUNT) /
+          (LEVEL_TWO_NODE_COUNT - 0.5),
+      )
+    : 0;
+  const topInset = Math.min(
+    chart.chartHeight * 0.6,
+    Math.max(baseTopInset, requiredTopInset),
+  );
+  const rowHeight =
+    (chart.chartHeight - topInset) / LEVEL_TWO_NODE_COUNT;
+  const centerY =
+    chart.chartY + topInset + rowHeight * (nodeIndex + 0.5);
   const wallWidth = chart.chartWidth * 0.25;
   const wallHeight = Math.min(rowHeight * 0.46, wallWidth * 0.54);
   const wallX = chart.chartX + chart.chartWidth * 0.68;
@@ -78,7 +101,7 @@ export function getLevelTwoNodeLayout(nodeIndex, width, height) {
       x: chart.chartX + chart.chartWidth * 0.4,
       y: centerY,
     },
-    armLength: Math.min(width, height) * 0.075,
+    armLength,
     wallBounds,
   };
 }
@@ -298,8 +321,12 @@ function drawNodeCompletionEffect(context, node, origin) {
 }
 
 function drawLevelTwoStatus(context, state, screen, width, height) {
+  const compact = width < 520;
   const fontSize = Math.max(8, Math.min(11, width * 0.014));
-  const panelWidth = Math.min(width - 24, 340);
+  const panelWidth = Math.min(
+    width - 24,
+    compact ? Math.max(160, width * 0.54) : 340,
+  );
   const panelHeight = fontSize * 4.1 + 12;
   const panelX = 12;
   const panelY = 54;
@@ -308,7 +335,9 @@ function drawLevelTwoStatus(context, state, screen, width, height) {
     ? "ROUTE BLOCKED - TURN NEEDLE"
     : node.stormSystem.warning
       ? "STORM NEAR - REPOSITION"
-      : "1-3 / CLICK SWITCH | TAB NEXT | V VENT | P PAUSE";
+      : compact
+        ? "1-3 / CLICK | TAB | V | P PAUSE"
+        : "1-3 / CLICK SWITCH | TAB NEXT | V VENT | P PAUSE";
 
   context.save();
   context.fillStyle = "rgba(244, 233, 204, 0.95)";
@@ -344,7 +373,9 @@ function drawLevelTwoStatus(context, state, screen, width, height) {
   );
   context.fillStyle = "#514733";
   context.fillText(
-    `Coverage ${node.accuracy}% / ${LEVEL_TWO_ACCURACY_GOAL}% | 1-3, TAB or click to switch`,
+    compact
+      ? `Coverage ${node.accuracy}% / ${LEVEL_TWO_ACCURACY_GOAL}%`
+      : `Coverage ${node.accuracy}% / ${LEVEL_TWO_ACCURACY_GOAL}% | 1-3, TAB or click to switch`,
     panelX + 9,
     panelY + fontSize * 2.35,
   );

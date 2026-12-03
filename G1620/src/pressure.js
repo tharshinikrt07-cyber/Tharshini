@@ -62,12 +62,28 @@ export function renderPressureGauge(context, pressureSystem, width, height) {
     return;
   }
 
+  const compact = width < 800;
   const value = Math.max(0, Math.min(PRESSURE_CAPACITY, pressureSystem.value));
   const fraction = value / PRESSURE_CAPACITY;
-  const radius = Math.max(16, Math.min(24, Math.min(width, height) * 0.05));
-  const centerX = width * 0.5;
-  const centerY = Math.max(radius + 14, height * 0.15);
-  const labelSize = Math.max(8, Math.min(10, width * 0.022));
+  const radius = compact
+    ? Math.max(12, Math.min(16, Math.min(width, height) * 0.04))
+    : Math.max(16, Math.min(24, Math.min(width, height) * 0.05));
+  const labelSize = compact
+    ? Math.max(7, Math.min(8, width * 0.022))
+    : Math.max(8, Math.min(10, width * 0.022));
+  const centerX = width * (compact ? 0.8 : 0.5);
+  const minimumCenterY = radius + labelSize * 1.5 + 2;
+  const preferredCompactCenterY = Math.max(
+    minimumCenterY,
+    height < 400 ? minimumCenterY + 2 : height * 0.14,
+  );
+  const compactCenterY = Math.max(
+    minimumCenterY,
+    Math.max(58, height * 0.19) - radius - labelSize - 2,
+  );
+  const centerY = compact
+    ? Math.min(preferredCompactCenterY, compactCenterY)
+    : Math.max(radius + 14, height * 0.15);
 
   context.save();
   context.beginPath();

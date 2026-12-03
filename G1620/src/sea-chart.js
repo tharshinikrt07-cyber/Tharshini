@@ -13,6 +13,9 @@ const COLORS = Object.freeze({
   roseGold: "#d5b66e",
 });
 
+const WAVE_ROW_COUNT = 8;
+const WAVE_SAMPLE_SPACING = 18;
+
 export function getChartLayout(width, height) {
   const margin = Math.max(8, Math.min(24, Math.min(width, height) * 0.035));
   const headerHeight = Math.max(20, Math.min(28, height * 0.07));
@@ -137,10 +140,14 @@ function drawWaves(context, x, y, width, height, elapsedSeconds) {
   context.lineWidth = 1;
 
   const amplitude = Math.min(2.5, height * 0.007);
-  for (let row = 0; row < 12; row += 1) {
-    const baseY = y + (height * (row + 0.5)) / 12;
+  for (let row = 0; row < WAVE_ROW_COUNT; row += 1) {
+    const baseY = y + (height * (row + 0.5)) / WAVE_ROW_COUNT;
     context.beginPath();
-    for (let pointX = x; pointX <= x + width; pointX += 12) {
+    for (
+      let pointX = x;
+      pointX <= x + width;
+      pointX += WAVE_SAMPLE_SPACING
+    ) {
       const offset =
         Math.sin(pointX * 0.018 + elapsedSeconds * 1.25 + row * 0.7) * amplitude;
       if (pointX === x) {
@@ -452,14 +459,20 @@ export function renderSeaChart(
   context.fillStyle = COLORS.ink;
   context.font = `600 ${labelSize}px Georgia, serif`;
   context.textBaseline = "middle";
-  context.textAlign = "left";
-  context.fillText("CARTOGRAPHER'S PASSAGE", margin, margin + headerHeight * 0.5);
-  context.textAlign = "right";
-  context.fillText(
-    options.sectorLabel || "CALM TIDE - SECTOR 01",
-    width - margin,
-    margin + headerHeight * 0.5,
-  );
+  if (height >= 400) {
+    context.textAlign = "left";
+    context.fillText(
+      "CARTOGRAPHER'S PASSAGE",
+      margin,
+      margin + headerHeight * 0.5,
+    );
+    context.textAlign = "right";
+    context.fillText(
+      options.sectorLabel || "CALM TIDE - SECTOR 01",
+      width - margin,
+      margin + headerHeight * 0.5,
+    );
+  }
   context.font = `${Math.max(8, labelSize - 1)}px Georgia, serif`;
   context.textAlign = "left";
   context.fillText("G1620 - NORTH ATLANTIC CHART", margin, footerTextY);
