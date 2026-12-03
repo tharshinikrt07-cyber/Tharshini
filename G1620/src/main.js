@@ -1,4 +1,5 @@
 import { createInitialGameState } from "./game-state.js";
+import { createInputController } from "./input.js";
 import { renderSeaChart } from "./sea-chart.js";
 
 const MAX_DELTA_SECONDS = 0.1;
@@ -15,6 +16,7 @@ if (!context) {
 }
 
 const gameState = createInitialGameState();
+export const inputController = createInputController(canvas);
 let canvasWidth = 0;
 let canvasHeight = 0;
 let elapsedSeconds = 0;
@@ -62,6 +64,7 @@ function gameLoop(timestamp) {
   previousFrameTime = timestamp;
 
   update(deltaSeconds);
+  inputController.endFrame();
   render();
   window.requestAnimationFrame(gameLoop);
 }
