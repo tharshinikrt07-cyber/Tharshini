@@ -1,4 +1,5 @@
 import { createInitialGameState } from "./game-state.js";
+import { renderSeaChart } from "./sea-chart.js";
 
 const MAX_DELTA_SECONDS = 0.1;
 const canvas = document.getElementById("game-canvas");
@@ -24,8 +25,7 @@ function update(deltaSeconds) {
 }
 
 function render() {
-  context.fillStyle = "#f3e7c7";
-  context.fillRect(0, 0, canvasWidth, canvasHeight);
+  renderSeaChart(context, canvasWidth, canvasHeight, elapsedSeconds);
   canvas.dataset.screen = gameState.screen;
 }
 
