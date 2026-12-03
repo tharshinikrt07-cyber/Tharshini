@@ -5,7 +5,7 @@ import {
   renderPantographRig,
   updatePantographRig,
 } from "./pantograph.js";
-import { renderSeaChart } from "./sea-chart.js";
+import { getWallBounds, renderSeaChart } from "./sea-chart.js";
 
 const MAX_DELTA_SECONDS = 0.1;
 const canvas = document.getElementById("game-canvas");
@@ -41,12 +41,14 @@ function update(deltaSeconds) {
 
 function render() {
   renderSeaChart(context, canvasWidth, canvasHeight, elapsedSeconds);
+  const wallBounds = getWallBounds(canvasWidth, canvasHeight);
   renderPantographRig(
     context,
     pantographRig,
     canvasWidth,
     canvasHeight,
     elapsedSeconds,
+    wallBounds,
   );
   canvas.dataset.screen = gameState.screen;
 }

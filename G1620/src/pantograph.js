@@ -1,5 +1,9 @@
 const FULL_TURN = Math.PI * 2;
 const ROTATION_SPEED = 2.2;
+const SCALE_MIN = 0.5;
+const SCALE_MAX = 2.5;
+const SCALE_SPEED = 0.6;
+const SCALE_STEP = 0.1;
 
 function normalizeAngle(angle) {
   return ((angle % FULL_TURN) + FULL_TURN) % FULL_TURN;
@@ -90,7 +94,14 @@ function drawJoint(context, point, radius, highlighted = false) {
 }
 
 export function createPantographRig() {
-  return { azimuth: -Math.PI / 4 };
+  return { azimuth: 0, scale: 1 };
+}
+
+export function mapMiniaturePoint(point, sourceOrigin, targetOrigin, scale) {
+  return {
+    x: targetOrigin.x + (point.x - sourceOrigin.x) * scale,
+    y: targetOrigin.y + (point.y - sourceOrigin.y) * scale,
+  };
 }
 
 export function updatePantographRig(rig, input, deltaSeconds, width, height) {
@@ -100,6 +111,24 @@ export function updatePantographRig(rig, input, deltaSeconds, width, height) {
 
   rig.azimuth = normalizeAngle(
     rig.azimuth + turn * ROTATION_SPEED * deltaSeconds,
+  );
+
+  const scaleDirection =
+    Number(input.actionsDown.has("moveUp")) -
+    Number(input.actionsDown.has("moveDown"));
+  const scaleTap =
+    scaleDirection === 0
+      ? Number(input.actionsPressed.has("moveUp")) -
+        Number(input.actionsPressed.has("moveDown"))
+      : 0;
+  rig.scale = Math.min(
+    SCALE_MAX,
+    Math.max(
+      SCALE_MIN,
+      rig.scale +
+        scaleDirection * SCALE_SPEED * deltaSeconds +
+        scaleTap * SCALE_STEP,
+    ),
   );
 
   const isAiming =
@@ -116,12 +145,73 @@ export function updatePantographRig(rig, input, deltaSeconds, width, height) {
   }
 }
 
-export function renderPantographRig(context, rig, width, height, elapsedSeconds) {
+function drawScaledOutput(
+  context,
+  origin,
+  point,
+  scale,
+  pulse,
+  width,
+  height,
+  thickness,
+) {
+  context.save();
+  drawArm(context, origin, point, Math.max(2.5, thickness * 0.42));
+
+  context.beginPath();
+  context.arc(origin.x, origin.y, 4.5, 0, FULL_TURN);
+  context.fillStyle = "#f0d48d";
+  context.fill();
+  context.strokeStyle = "#5b432d";
+  context.lineWidth = 1.2;
+  context.stroke();
+
+  context.shadowColor = "rgba(255, 224, 112, 0.9)";
+  context.shadowBlur = 7 + pulse * 7;
+  context.beginPath();
+  context.arc(point.x, point.y, 6 + pulse * 1.5, 0, FULL_TURN);
+  context.fillStyle = "rgba(143, 63, 54, 0.9)";
+  context.fill();
+  context.shadowBlur = 0;
+  context.strokeStyle = "#f1d58e";
+  context.lineWidth = 1.5;
+  context.stroke();
+
+  const label = `${scale.toFixed(1)}x`;
+  context.font = "bold 9px Georgia, serif";
+  const labelWidth = context.measureText(label).width;
+  const labelX = Math.max(4, Math.min(width - labelWidth - 4, point.x + 8));
+  const labelY = Math.max(12, Math.min(height - 4, point.y - 5));
+  context.textAlign = "left";
+  context.textBaseline = "bottom";
+  context.lineJoin = "round";
+  context.lineWidth = 3;
+  context.strokeStyle = "#eadcb7";
+  context.strokeText(label, labelX, labelY);
+  context.fillStyle = "#514733";
+  context.fillText(label, labelX, labelY);
+  context.restore();
+}
+
+export function renderPantographRig(
+  context,
+  rig,
+  width,
+  height,
+  elapsedSeconds,
+  wallBounds,
+) {
   if (width <= 0 || height <= 0) {
     return;
   }
 
   const geometry = getGeometry(rig, width, height);
+  const scaledPoint = mapMiniaturePoint(
+    geometry.needle,
+    geometry.pivot,
+    wallBounds.origin,
+    rig.scale,
+  );
   const thickness = Math.max(5, Math.min(9, Math.min(width, height) * 0.014));
   const jointRadius = Math.max(4, Math.min(7, Math.min(width, height) * 0.012));
   const pulse = 0.5 + Math.sin(elapsedSeconds * 3) * 0.5;
@@ -170,5 +260,15 @@ export function renderPantographRig(context, rig, width, height, elapsedSeconds)
   context.lineWidth = 2.4;
   context.lineCap = "round";
   context.stroke();
+  drawScaledOutput(
+    context,
+    wallBounds.origin,
+    scaledPoint,
+    rig.scale,
+    pulse,
+    width,
+    height,
+    thickness,
+  );
   context.restore();
 }

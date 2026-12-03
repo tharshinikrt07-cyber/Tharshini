@@ -13,6 +13,51 @@ const COLORS = Object.freeze({
   roseGold: "#d5b66e",
 });
 
+function getChartLayout(width, height) {
+  const margin = Math.max(8, Math.min(24, Math.min(width, height) * 0.035));
+  const headerHeight = Math.max(20, Math.min(28, height * 0.07));
+  const footerHeight = Math.max(14, Math.min(20, height * 0.05));
+  const chartX = margin;
+  const chartY = margin + headerHeight;
+  const chartWidth = Math.max(1, width - margin * 2);
+  const chartHeight = Math.max(1, height - chartY - margin - footerHeight);
+
+  return {
+    margin,
+    headerHeight,
+    footerHeight,
+    chartX,
+    chartY,
+    chartWidth,
+    chartHeight,
+  };
+}
+
+function getWallBoundsFromLayout(layout) {
+  const wallWidth = layout.chartWidth * 0.3;
+  const wallHeight = Math.min(
+    layout.chartHeight * 0.24,
+    wallWidth * 0.65,
+  );
+  const x = layout.chartX + layout.chartWidth * 0.64;
+  const y = layout.chartY + layout.chartHeight * 0.58;
+
+  return {
+    x,
+    y,
+    width: wallWidth,
+    height: wallHeight,
+    origin: {
+      x: x + wallWidth * 0.08,
+      y: y + wallHeight * 0.58,
+    },
+  };
+}
+
+export function getWallBounds(width, height) {
+  return getWallBoundsFromLayout(getChartLayout(width, height));
+}
+
 function drawPaper(context, width, height) {
   const paper = context.createLinearGradient(0, 0, width, height);
   paper.addColorStop(0, "#f1e6c8");
@@ -253,11 +298,8 @@ function drawCompassRose(context, centerX, centerY, radius, labelSize) {
   context.restore();
 }
 
-function drawGiantWall(context, x, y, width, height, labelSize) {
-  const wallWidth = width * 0.3;
-  const wallHeight = Math.min(height * 0.24, wallWidth * 0.65);
-  const wallX = x + width * 0.64;
-  const wallY = y + height * 0.58;
+function drawGiantWall(context, wall, labelSize) {
+  const { x: wallX, y: wallY, width: wallWidth, height: wallHeight } = wall;
   const towerWidth = wallWidth * 0.16;
   const towerHeight = wallHeight * 0.34;
   const bodyY = wallY + towerHeight * 0.48;
@@ -357,15 +399,18 @@ export function renderSeaChart(context, width, height, elapsedSeconds) {
     return;
   }
 
-  const margin = Math.max(8, Math.min(24, Math.min(width, height) * 0.035));
-  const headerHeight = Math.max(20, Math.min(28, height * 0.07));
-  const footerHeight = Math.max(14, Math.min(20, height * 0.05));
-  const chartX = margin;
-  const chartY = margin + headerHeight;
-  const chartWidth = Math.max(1, width - margin * 2);
-  const chartHeight = Math.max(1, height - chartY - margin - footerHeight);
+  const layout = getChartLayout(width, height);
+  const wall = getWallBoundsFromLayout(layout);
+  const {
+    margin,
+    headerHeight,
+    chartX,
+    chartY,
+    chartWidth,
+    chartHeight,
+  } = layout;
   const labelSize = Math.max(9, Math.min(13, width * 0.014));
-  const footerTextY = height - margin - footerHeight * 0.5;
+  const footerTextY = height - margin - layout.footerHeight * 0.5;
 
   drawPaper(context, width, height);
 
@@ -382,7 +427,7 @@ export function renderSeaChart(context, width, height, elapsedSeconds) {
     Math.min(chartWidth * 0.1, chartHeight * 0.13),
     labelSize,
   );
-  drawGiantWall(context, chartX, chartY, chartWidth, chartHeight, labelSize);
+  drawGiantWall(context, wall, labelSize);
 
   context.strokeStyle = COLORS.border;
   context.lineWidth = 1.2;
