@@ -1,6 +1,11 @@
-import { createInitialGameState } from "./game-state.js";
+import {
+  createInitialGameState,
+  GAME_STATES,
+  transitionGameState,
+} from "./game-state.js";
 import { createInputController } from "./input.js";
 import {
+  clearBlueprintTrace,
   createBlueprintTrace,
   renderBlueprintTrace,
   renderWallTrace,
@@ -15,6 +20,8 @@ import {
 import { getWallBounds, renderSeaChart } from "./sea-chart.js";
 import {
   createPressureSystem,
+  PRESSURE_REDLINE,
+  renderPressureFailure,
   renderPressureGauge,
   updatePressure,
 } from "./pressure.js";
@@ -32,7 +39,7 @@ if (!context) {
   throw new Error("A 2D canvas rendering context is unavailable.");
 }
 
-const gameState = createInitialGameState();
+let gameState = createInitialGameState();
 export const inputController = createInputController(canvas);
 export const pantographRig = createPantographRig();
 export const blueprintTrace = createBlueprintTrace();
@@ -42,9 +49,46 @@ let canvasHeight = 0;
 let elapsedSeconds = 0;
 let previousFrameTime = null;
 
+function hasStartInput(input) {
+  return (
+    ["moveUp", "moveDown", "moveLeft", "moveRight", "confirm", "vent"].some(
+      (action) =>
+        input.actionsDown.has(action) || input.actionsPressed.has(action),
+    ) || input.buttonsPressed.has(0)
+  );
+}
+
+function restartGame() {
+  pantographRig.azimuth = 0;
+  pantographRig.scale = 1;
+  clearBlueprintTrace(blueprintTrace);
+  pressureSystem.value = 0;
+  pressureSystem.isVenting = false;
+  gameState = transitionGameState(gameState, GAME_STATES.PLAYING);
+}
+
 function update(deltaSeconds) {
   elapsedSeconds += deltaSeconds;
   const input = inputController.getSnapshot();
+
+  if (gameState.screen === GAME_STATES.GAME_OVER) {
+    if (input.actionsPressed.has("restart")) {
+      restartGame();
+    }
+    return;
+  }
+
+  if (gameState.screen === GAME_STATES.MENU) {
+    if (!hasStartInput(input)) {
+      return;
+    }
+    gameState = transitionGameState(gameState, GAME_STATES.PLAYING);
+  }
+
+  if (gameState.screen !== GAME_STATES.PLAYING) {
+    return;
+  }
+
   const previousAzimuth = pantographRig.azimuth;
   const previousScale = pantographRig.scale;
   updatePantographRig(
@@ -67,8 +111,15 @@ function update(deltaSeconds) {
       input.buttonsPressed.has(0) ||
       input.actionsDown.has("confirm") ||
       input.actionsPressed.has("confirm"),
+    isVenting: input.actionsDown.has("vent"),
     deltaSeconds,
   });
+  if (pressureSystem.value >= PRESSURE_REDLINE) {
+    pressureSystem.isVenting = false;
+    gameState = transitionGameState(gameState, GAME_STATES.GAME_OVER);
+    return;
+  }
+
   const geometry = getPantographGeometry(
     pantographRig,
     canvasWidth,
@@ -117,6 +168,9 @@ function render() {
     elapsedSeconds,
     wallBounds,
   );
+  if (gameState.screen === GAME_STATES.GAME_OVER) {
+    renderPressureFailure(context, pressureSystem, canvasWidth, canvasHeight);
+  }
   canvas.dataset.screen = gameState.screen;
 }
 

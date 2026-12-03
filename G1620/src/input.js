@@ -6,6 +6,7 @@ export const CONTROL_BINDINGS = Object.freeze({
   confirm: Object.freeze(["Enter", "Space"]),
   pause: Object.freeze(["Escape", "KeyP"]),
   restart: Object.freeze(["KeyR"]),
+  vent: Object.freeze(["KeyV"]),
   primaryPointer: Object.freeze(["Mouse0"]),
   secondaryPointer: Object.freeze(["Mouse2"]),
 });
