@@ -33,12 +33,21 @@ import {
 import {
   createPressureSystem,
   PRESSURE_REDLINE,
-  renderPressureFailure,
   renderPressureGauge,
   updatePressure,
 } from "./pressure.js";
+import {
+  renderGameHud,
+  renderLevelSelect,
+  renderOutcome,
+  selectLevelFromInput,
+  selectOutcomeAction,
+} from "./game-ui.js";
 
 const MAX_DELTA_SECONDS = 0.1;
+const COVERAGE_SCORE_MULTIPLIER = 10;
+const COMPLETION_SCORE_BONUS = 250;
+const PRESSURE_RESERVE_SCORE_MULTIPLIER = 2;
 const canvas = document.getElementById("game-canvas");
 
 if (!(canvas instanceof HTMLCanvasElement)) {
@@ -63,27 +72,55 @@ let canvasWidth = 0;
 let canvasHeight = 0;
 let elapsedSeconds = 0;
 let previousFrameTime = null;
+const bestScores = { 1: 0, 2: 0 };
+const completedLevels = new Set();
 
-function hasStartInput(input) {
+function resetLevel(level) {
+  activeLevel = level;
+  pressureSystem.value = 0;
+  pressureSystem.isVenting = false;
+  pantographRig.azimuth = 0;
+  pantographRig.scale = 1;
+  clearBlueprintTrace(blueprintTrace);
+  levelOneProgress = createLevelOneProgress();
+  levelTwoState = level === 2 ? createLevelTwoState() : null;
+}
+
+function getRunScore() {
+  const nodes = activeLevel === 2 ? levelTwoState.nodes : null;
+  const coverage = nodes
+    ? nodes.reduce((total, node) => total + node.accuracy, 0)
+    : levelOneProgress.accuracy;
+  const completedCount = nodes
+    ? nodes.filter((node) => node.completed).length
+    : Number(levelOneProgress.completed);
+
   return (
-    ["moveUp", "moveDown", "moveLeft", "moveRight", "confirm", "vent"].some(
-      (action) =>
-        input.actionsDown.has(action) || input.actionsPressed.has(action),
-    ) || input.buttonsPressed.has(0)
+    Math.round(coverage * COVERAGE_SCORE_MULTIPLIER) +
+    completedCount * COMPLETION_SCORE_BONUS
   );
 }
 
-function restartGame() {
-  pressureSystem.value = 0;
-  pressureSystem.isVenting = false;
-  if (activeLevel === 2) {
-    levelTwoState = createLevelTwoState();
-  } else {
-    pantographRig.azimuth = 0;
-    pantographRig.scale = 1;
-    clearBlueprintTrace(blueprintTrace);
-    levelOneProgress = createLevelOneProgress();
+function getFinalScore() {
+  return (
+    getRunScore() +
+    Math.round(
+      Math.max(0, 100 - pressureSystem.value) *
+        PRESSURE_RESERVE_SCORE_MULTIPLIER,
+    )
+  );
+}
+
+function finishRun(screen) {
+  gameState = transitionGameState(gameState, screen);
+  bestScores[activeLevel] = Math.max(bestScores[activeLevel], getFinalScore());
+  if (screen === GAME_STATES.LEVEL_COMPLETE) {
+    completedLevels.add(activeLevel);
   }
+}
+
+function restartGame() {
+  resetLevel(activeLevel);
   gameState = transitionGameState(gameState, GAME_STATES.PLAYING);
 }
 
@@ -120,24 +157,30 @@ function update(deltaSeconds) {
     gameState.screen === GAME_STATES.GAME_OVER ||
     gameState.screen === GAME_STATES.LEVEL_COMPLETE
   ) {
-    if (input.actionsPressed.has("restart")) {
+    const outcomeAction = selectOutcomeAction(
+      input,
+      canvasWidth,
+      canvasHeight,
+    );
+    if (outcomeAction === "restart") {
       restartGame();
+    } else if (outcomeAction === "menu") {
+      gameState = transitionGameState(gameState, GAME_STATES.MENU);
     }
     return;
   }
 
   if (gameState.screen === GAME_STATES.MENU) {
-    if (input.actionsPressed.has("startLevelTwo")) {
-      activeLevel = 2;
-      levelTwoState = createLevelTwoState();
-      gameState = transitionGameState(gameState, GAME_STATES.PLAYING);
-    } else {
-      if (!hasStartInput(input)) {
-        return;
-      }
-      activeLevel = 1;
-      gameState = transitionGameState(gameState, GAME_STATES.PLAYING);
+    const selectedLevel = selectLevelFromInput(
+      input,
+      canvasWidth,
+      canvasHeight,
+    );
+    if (selectedLevel === null) {
+      return;
     }
+    resetLevel(selectedLevel);
+    gameState = transitionGameState(gameState, GAME_STATES.PLAYING);
   }
 
   if (gameState.screen !== GAME_STATES.PLAYING) {
@@ -167,7 +210,7 @@ function update(deltaSeconds) {
   });
   if (pressureSystem.value >= PRESSURE_REDLINE) {
     pressureSystem.isVenting = false;
-    gameState = transitionGameState(gameState, GAME_STATES.GAME_OVER);
+    finishRun(GAME_STATES.GAME_OVER);
     return;
   }
 
@@ -180,7 +223,7 @@ function update(deltaSeconds) {
       canvasHeight,
     );
     if (levelTwoState.completed) {
-      gameState = transitionGameState(gameState, GAME_STATES.LEVEL_COMPLETE);
+      finishRun(GAME_STATES.LEVEL_COMPLETE);
     }
     return;
   }
@@ -210,18 +253,32 @@ function update(deltaSeconds) {
     accuracy,
   });
   if (levelOneProgress.completed) {
-    gameState = transitionGameState(gameState, GAME_STATES.LEVEL_COMPLETE);
+    finishRun(GAME_STATES.LEVEL_COMPLETE);
   }
 }
 
 function render() {
-  const isLevelTwo = activeLevel === 2 && levelTwoState;
+  const isMenu = gameState.screen === GAME_STATES.MENU;
+  const isLevelTwo = !isMenu && activeLevel === 2 && levelTwoState;
   renderSeaChart(context, canvasWidth, canvasHeight, elapsedSeconds, {
     drawWall: !isLevelTwo,
     sectorLabel: isLevelTwo
       ? "DECLINATION STORMS - SECTOR 02"
       : "CALM TIDE - SECTOR 01",
   });
+
+  if (isMenu) {
+    renderLevelSelect(
+      context,
+      canvasWidth,
+      canvasHeight,
+      completedLevels,
+      bestScores,
+    );
+    canvas.dataset.screen = gameState.screen;
+    return;
+  }
+
   renderPressureGauge(context, pressureSystem, canvasWidth, canvasHeight);
   if (isLevelTwo) {
     renderLevelTwo(
@@ -263,17 +320,41 @@ function render() {
       elapsedSeconds,
       wallBounds,
     );
-    renderLevelOne(
-      context,
-      levelOneProgress,
-      gameState.screen,
-      canvasWidth,
-      canvasHeight,
-    );
+    if (gameState.screen === GAME_STATES.PLAYING) {
+      renderLevelOne(
+        context,
+        levelOneProgress,
+        gameState.screen,
+        canvasWidth,
+        canvasHeight,
+      );
+    }
   }
-  if (gameState.screen === GAME_STATES.GAME_OVER) {
-    renderPressureFailure(context, pressureSystem, canvasWidth, canvasHeight);
-  }
+  const completedNodes =
+    activeLevel === 2
+      ? levelTwoState.nodes.filter((node) => node.completed).length
+      : Number(levelOneProgress.completed);
+  const coverage =
+    activeLevel === 2
+      ? levelTwoState.nodes[levelTwoState.activeNodeIndex].accuracy
+      : levelOneProgress.accuracy;
+  renderGameHud(
+    context,
+    canvasWidth,
+    getRunScore(),
+    activeLevel,
+    coverage,
+    completedNodes,
+    activeLevel === 2 ? levelTwoState.nodes.length : 1,
+  );
+  renderOutcome(context, gameState.screen, canvasWidth, canvasHeight, {
+    level: activeLevel,
+    score: getFinalScore(),
+    pressure: pressureSystem.value,
+    coverage,
+    completedNodes,
+    nodeCount: activeLevel === 2 ? levelTwoState.nodes.length : 1,
+  });
   canvas.dataset.screen = gameState.screen;
 }
 

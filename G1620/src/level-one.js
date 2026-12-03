@@ -88,51 +88,6 @@ function drawPanel(context, x, y, width, height, accentColor = "#836b45") {
   context.strokeRect(x + 4, y + 4, width - 8, height - 8);
 }
 
-function drawMenu(context, width, height, fontSize) {
-  const panelWidth = Math.min(width - 24, 440);
-  const lineHeight = fontSize * 1.65;
-  const lines = [
-    "Calm chart - no storms.",
-    `Trace ${LEVEL_ONE_ACCURACY_GOAL}% of the wall sectors to finish.`,
-    "A/D turn | W/S scale | Space or left-drag trace",
-    "Hold V to vent before pressure reaches the redline.",
-    "Press L for Level 2: linked nodes and shifting storms.",
-  ];
-  const panelHeight =
-    fontSize * 2.4 + lineHeight * lines.length + 30;
-  const panelX = (width - panelWidth) / 2;
-  const panelY = (height - panelHeight) / 2;
-
-  drawPanel(context, panelX, panelY, panelWidth, panelHeight, "#8f4338");
-  context.fillStyle = "#514733";
-  context.textAlign = "center";
-  context.textBaseline = "middle";
-  context.font = `bold ${fontSize * 1.25}px Georgia, serif`;
-  context.fillText(
-    "LEVEL 1 - GUIDED PASSAGE",
-    width / 2,
-    panelY + fontSize * 1.55,
-  );
-  context.font = `${fontSize}px Georgia, serif`;
-
-  lines.forEach((line, index) => {
-    context.fillText(
-      line,
-      width / 2,
-      panelY + fontSize * 3.15 + lineHeight * index,
-    );
-  });
-
-  context.fillStyle = "#8f4338";
-  context.font = `bold ${fontSize}px Georgia, serif`;
-  context.fillText(
-    "ENTER / SPACE / CLICK: LEVEL 1",
-    width / 2,
-    panelY + panelHeight - fontSize * 1.1,
-  );
-  context.restore();
-}
-
 function drawTutorial(context, progress, width, height, fontSize) {
   const panelWidth = Math.min(width - 24, 460);
   const lineHeight = fontSize * 1.5;
@@ -176,40 +131,6 @@ function drawTutorial(context, progress, width, height, fontSize) {
   context.restore();
 }
 
-function drawCompletion(context, progress, width, height, fontSize) {
-  const panelWidth = Math.min(width - 24, 390);
-  const panelHeight = fontSize * 7 + 34;
-  const panelX = (width - panelWidth) / 2;
-  const panelY = (height - panelHeight) / 2;
-
-  drawPanel(context, panelX, panelY, panelWidth, panelHeight, "#557b62");
-  context.fillStyle = "#557b62";
-  context.textAlign = "center";
-  context.textBaseline = "middle";
-  context.font = `bold ${fontSize * 1.5}px Georgia, serif`;
-  context.fillText("PASSAGE CHARTED", width / 2, panelY + fontSize * 1.7);
-  context.fillStyle = "#514733";
-  context.font = `${fontSize}px Georgia, serif`;
-  context.fillText(
-    `Wall coverage: ${progress.accuracy}%`,
-    width / 2,
-    panelY + fontSize * 3.5,
-  );
-  context.fillText(
-    "The calm passage is safely mapped.",
-    width / 2,
-    panelY + fontSize * 4.8,
-  );
-  context.fillStyle = "#8f4338";
-  context.font = `bold ${fontSize}px Georgia, serif`;
-  context.fillText(
-    "PRESS R TO REPLAY LEVEL 1",
-    width / 2,
-    panelY + panelHeight - fontSize * 1.2,
-  );
-  context.restore();
-}
-
 export function renderLevelOne(
   context,
   progress,
@@ -223,11 +144,7 @@ export function renderLevelOne(
 
   const fontSize = Math.max(8, Math.min(13, width * 0.022));
 
-  if (screen === GAME_STATES.MENU) {
-    drawMenu(context, width, height, fontSize);
-  } else if (screen === GAME_STATES.PLAYING) {
+  if (screen === GAME_STATES.PLAYING) {
     drawTutorial(context, progress, width, height, fontSize);
-  } else if (screen === GAME_STATES.LEVEL_COMPLETE) {
-    drawCompletion(context, progress, width, height, fontSize);
   }
 }

@@ -12,6 +12,7 @@ export const CONTROL_BINDINGS = Object.freeze({
   selectNodeTwo: Object.freeze(["Digit2"]),
   selectNodeThree: Object.freeze(["Digit3"]),
   nextNode: Object.freeze(["Tab"]),
+  returnToMenu: Object.freeze(["KeyM"]),
   primaryPointer: Object.freeze(["Mouse0"]),
   secondaryPointer: Object.freeze(["Mouse2"]),
 });
