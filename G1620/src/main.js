@@ -1,5 +1,6 @@
 import { createInitialGameState } from "./game-state.js";
 
+const MAX_DELTA_SECONDS = 0.1;
 const canvas = document.getElementById("game-canvas");
 
 if (!(canvas instanceof HTMLCanvasElement)) {
@@ -13,10 +14,18 @@ if (!context) {
 }
 
 const gameState = createInitialGameState();
+let canvasWidth = 0;
+let canvasHeight = 0;
+let elapsedSeconds = 0;
+let previousFrameTime = null;
 
-function render(width, height) {
+function update(deltaSeconds) {
+  elapsedSeconds += deltaSeconds;
+}
+
+function render() {
   context.fillStyle = "#f3e7c7";
-  context.fillRect(0, 0, width, height);
+  context.fillRect(0, 0, canvasWidth, canvasHeight);
   canvas.dataset.screen = gameState.screen;
 }
 
@@ -26,6 +35,9 @@ function resizeCanvas() {
   if (width <= 0 || height <= 0) {
     return;
   }
+
+  canvasWidth = width;
+  canvasHeight = height;
 
   const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
   const pixelWidth = Math.round(width * pixelRatio);
@@ -37,8 +49,23 @@ function resizeCanvas() {
   }
 
   context.setTransform(pixelWidth / width, 0, 0, pixelHeight / height, 0, 0);
-  render(width, height);
+}
+
+function gameLoop(timestamp) {
+  const deltaSeconds =
+    previousFrameTime === null
+      ? 0
+      : Math.min(
+          Math.max((timestamp - previousFrameTime) / 1000, 0),
+          MAX_DELTA_SECONDS,
+        );
+  previousFrameTime = timestamp;
+
+  update(deltaSeconds);
+  render();
+  window.requestAnimationFrame(gameLoop);
 }
 
 window.addEventListener("resize", resizeCanvas, { passive: true });
 resizeCanvas();
+window.requestAnimationFrame(gameLoop);
