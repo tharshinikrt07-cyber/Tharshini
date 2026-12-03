@@ -7,6 +7,7 @@ import { createInputController } from "./input.js";
 import {
   clearBlueprintTrace,
   createBlueprintTrace,
+  evaluateTraceAccuracy,
   renderBlueprintTrace,
   renderWallTrace,
   updateBlueprintTrace,
@@ -14,11 +15,15 @@ import {
 import {
   createPantographRig,
   getPantographGeometry,
-  mapMiniaturePoint,
   renderPantographRig,
   updatePantographRig,
 } from "./pantograph.js";
 import { getWallBounds, renderSeaChart } from "./sea-chart.js";
+import {
+  createLevelOneProgress,
+  renderLevelOne,
+  updateLevelOneProgress,
+} from "./level-one.js";
 import {
   createPressureSystem,
   PRESSURE_REDLINE,
@@ -26,11 +31,6 @@ import {
   renderPressureGauge,
   updatePressure,
 } from "./pressure.js";
-import {
-  createStormSystem,
-  renderStormSystem,
-  updateStormSystem,
-} from "./storms.js";
 
 const MAX_DELTA_SECONDS = 0.1;
 const canvas = document.getElementById("game-canvas");
@@ -50,7 +50,7 @@ export const inputController = createInputController(canvas);
 export const pantographRig = createPantographRig();
 export const blueprintTrace = createBlueprintTrace();
 export const pressureSystem = createPressureSystem();
-export const stormSystem = createStormSystem();
+export let levelOneProgress = createLevelOneProgress();
 let canvasWidth = 0;
 let canvasHeight = 0;
 let elapsedSeconds = 0;
@@ -71,6 +71,7 @@ function restartGame() {
   clearBlueprintTrace(blueprintTrace);
   pressureSystem.value = 0;
   pressureSystem.isVenting = false;
+  levelOneProgress = createLevelOneProgress();
   gameState = transitionGameState(gameState, GAME_STATES.PLAYING);
 }
 
@@ -82,7 +83,10 @@ function update(deltaSeconds) {
   elapsedSeconds += deltaSeconds;
   const input = inputController.getSnapshot();
 
-  if (gameState.screen === GAME_STATES.GAME_OVER) {
+  if (
+    gameState.screen === GAME_STATES.GAME_OVER ||
+    gameState.screen === GAME_STATES.LEVEL_COMPLETE
+  ) {
     if (input.actionsPressed.has("restart")) {
       restartGame();
     }
@@ -137,23 +141,6 @@ function update(deltaSeconds) {
     canvasHeight,
   );
   const wallBounds = getWallBounds(canvasWidth, canvasHeight);
-  const outputPoint = mapMiniaturePoint(
-    geometry.needle,
-    geometry.pivot,
-    wallBounds.origin,
-    pantographRig.scale,
-  );
-  updateStormSystem(
-    stormSystem,
-    deltaSeconds,
-    canvasWidth,
-    canvasHeight,
-    geometry.pivot,
-    geometry.armLength,
-    wallBounds,
-    geometry.needle,
-    outputPoint,
-  );
   updateBlueprintTrace(
     blueprintTrace,
     input,
@@ -161,8 +148,20 @@ function update(deltaSeconds) {
     geometry.pivot,
     geometry.armLength,
     pantographRig.scale,
-    stormSystem.blocked,
   );
+  const { accuracy } = evaluateTraceAccuracy(
+    blueprintTrace,
+    wallBounds,
+    geometry.armLength,
+  );
+  updateLevelOneProgress(levelOneProgress, {
+    azimuthChange,
+    scaleChange: pantographRig.scale - previousScale,
+    accuracy,
+  });
+  if (levelOneProgress.completed) {
+    gameState = transitionGameState(gameState, GAME_STATES.LEVEL_COMPLETE);
+  }
 }
 
 function render() {
@@ -198,7 +197,13 @@ function render() {
     elapsedSeconds,
     wallBounds,
   );
-  renderStormSystem(context, stormSystem, canvasWidth, canvasHeight);
+  renderLevelOne(
+    context,
+    levelOneProgress,
+    gameState.screen,
+    canvasWidth,
+    canvasHeight,
+  );
   if (gameState.screen === GAME_STATES.GAME_OVER) {
     renderPressureFailure(context, pressureSystem, canvasWidth, canvasHeight);
   }
