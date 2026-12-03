@@ -1,0 +1,9 @@
+{
+  "name": "g1620-compass-pantograph",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node --check src/main.js"
+  }
+}
