@@ -1,3 +1,5 @@
+import { createInitialGameState } from "./game-state.js";
+
 const canvas = document.getElementById("game-canvas");
 
 if (!(canvas instanceof HTMLCanvasElement)) {
@@ -10,9 +12,12 @@ if (!context) {
   throw new Error("A 2D canvas rendering context is unavailable.");
 }
 
+const gameState = createInitialGameState();
+
 function render(width, height) {
   context.fillStyle = "#f3e7c7";
   context.fillRect(0, 0, width, height);
+  canvas.dataset.screen = gameState.screen;
 }
 
 function resizeCanvas() {
