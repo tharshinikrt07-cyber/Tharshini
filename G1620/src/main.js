@@ -1,5 +1,10 @@
 import { createInitialGameState } from "./game-state.js";
 import { createInputController } from "./input.js";
+import {
+  createPantographRig,
+  renderPantographRig,
+  updatePantographRig,
+} from "./pantograph.js";
 import { renderSeaChart } from "./sea-chart.js";
 
 const MAX_DELTA_SECONDS = 0.1;
@@ -17,6 +22,7 @@ if (!context) {
 
 const gameState = createInitialGameState();
 export const inputController = createInputController(canvas);
+export const pantographRig = createPantographRig();
 let canvasWidth = 0;
 let canvasHeight = 0;
 let elapsedSeconds = 0;
@@ -24,10 +30,24 @@ let previousFrameTime = null;
 
 function update(deltaSeconds) {
   elapsedSeconds += deltaSeconds;
+  updatePantographRig(
+    pantographRig,
+    inputController.getSnapshot(),
+    deltaSeconds,
+    canvasWidth,
+    canvasHeight,
+  );
 }
 
 function render() {
   renderSeaChart(context, canvasWidth, canvasHeight, elapsedSeconds);
+  renderPantographRig(
+    context,
+    pantographRig,
+    canvasWidth,
+    canvasHeight,
+    elapsedSeconds,
+  );
   canvas.dataset.screen = gameState.screen;
 }
 
