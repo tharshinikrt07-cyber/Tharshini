@@ -10,9 +10,9 @@ function normalizeAngle(angle) {
 }
 
 function getGeometry(rig, width, height) {
-  const armLength = Math.min(width, height) * 0.25;
+  const armLength = Math.min(width, height) * 0.14;
   const offsetLength = armLength * 0.34;
-  const pivot = { x: width * 0.5, y: height * 0.51 };
+  const pivot = { x: width * 0.47, y: height * 0.51 };
   const direction = {
     x: Math.cos(rig.azimuth),
     y: Math.sin(rig.azimuth),
@@ -39,6 +39,10 @@ function getGeometry(rig, width, height) {
     farPivot,
     farNeedle,
   };
+}
+
+export function getPantographGeometry(rig, width, height) {
+  return getGeometry(rig, width, height);
 }
 
 function drawArm(context, start, end, thickness) {

@@ -1,7 +1,13 @@
 import { createInitialGameState } from "./game-state.js";
 import { createInputController } from "./input.js";
 import {
+  createBlueprintTrace,
+  renderBlueprintTrace,
+  updateBlueprintTrace,
+} from "./blueprint.js";
+import {
   createPantographRig,
+  getPantographGeometry,
   renderPantographRig,
   updatePantographRig,
 } from "./pantograph.js";
@@ -23,6 +29,7 @@ if (!context) {
 const gameState = createInitialGameState();
 export const inputController = createInputController(canvas);
 export const pantographRig = createPantographRig();
+export const blueprintTrace = createBlueprintTrace();
 let canvasWidth = 0;
 let canvasHeight = 0;
 let elapsedSeconds = 0;
@@ -30,18 +37,44 @@ let previousFrameTime = null;
 
 function update(deltaSeconds) {
   elapsedSeconds += deltaSeconds;
+  const input = inputController.getSnapshot();
   updatePantographRig(
     pantographRig,
-    inputController.getSnapshot(),
+    input,
     deltaSeconds,
     canvasWidth,
     canvasHeight,
+  );
+  const geometry = getPantographGeometry(
+    pantographRig,
+    canvasWidth,
+    canvasHeight,
+  );
+  updateBlueprintTrace(
+    blueprintTrace,
+    input,
+    geometry.needle,
+    geometry.pivot,
+    geometry.armLength,
   );
 }
 
 function render() {
   renderSeaChart(context, canvasWidth, canvasHeight, elapsedSeconds);
   const wallBounds = getWallBounds(canvasWidth, canvasHeight);
+  const geometry = getPantographGeometry(
+    pantographRig,
+    canvasWidth,
+    canvasHeight,
+  );
+  renderBlueprintTrace(
+    context,
+    blueprintTrace,
+    geometry.pivot,
+    geometry.armLength,
+    canvasWidth,
+    canvasHeight,
+  );
   renderPantographRig(
     context,
     pantographRig,
