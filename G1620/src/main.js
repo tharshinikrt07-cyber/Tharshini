@@ -40,9 +40,13 @@ import {
   renderGameHud,
   renderLevelSelect,
   renderOutcome,
+  renderPauseOverlay,
   selectLevelFromInput,
   selectOutcomeAction,
+  selectPauseAction,
 } from "./game-ui.js";
+import { createAudioManager } from "./audio.js";
+import { loadSaveData, saveProgress } from "./save-data.js";
 
 const MAX_DELTA_SECONDS = 0.1;
 const COVERAGE_SCORE_MULTIPLIER = 10;
@@ -61,6 +65,11 @@ if (!context) {
 }
 
 let gameState = createInitialGameState();
+const savedProgress = loadSaveData();
+const bestScores = { ...savedProgress.bestScores };
+const completedLevels = new Set(savedProgress.completedLevels);
+let saveNotice = savedProgress.notice;
+export const audioManager = createAudioManager(savedProgress.soundEnabled);
 export const inputController = createInputController(canvas);
 export const pantographRig = createPantographRig();
 export const blueprintTrace = createBlueprintTrace();
@@ -71,12 +80,26 @@ export let activeLevel = 1;
 let canvasWidth = 0;
 let canvasHeight = 0;
 let elapsedSeconds = 0;
+let animationSeconds = 0;
+let screenEnteredAt = 0;
 let previousFrameTime = null;
-const bestScores = { 1: 0, 2: 0 };
-const completedLevels = new Set();
+
+function transitionTo(screen) {
+  gameState = transitionGameState(gameState, screen);
+  screenEnteredAt = animationSeconds;
+}
+
+function persistProgress() {
+  saveNotice = saveProgress({
+    bestScores,
+    completedLevels: Array.from(completedLevels),
+    soundEnabled: audioManager.isEnabled(),
+  });
+}
 
 function resetLevel(level) {
   activeLevel = level;
+  audioManager.setPaused(false);
   pressureSystem.value = 0;
   pressureSystem.isVenting = false;
   pantographRig.azimuth = 0;
@@ -112,17 +135,38 @@ function getFinalScore() {
 }
 
 function finishRun(screen) {
-  gameState = transitionGameState(gameState, screen);
+  transitionTo(screen);
   bestScores[activeLevel] = Math.max(bestScores[activeLevel], getFinalScore());
   if (screen === GAME_STATES.LEVEL_COMPLETE) {
     completedLevels.add(activeLevel);
   }
+  persistProgress();
+  audioManager.playEffect(
+    screen === GAME_STATES.LEVEL_COMPLETE ? "complete" : "fail",
+  );
 }
 
 function restartGame() {
   resetLevel(activeLevel);
-  gameState = transitionGameState(gameState, GAME_STATES.PLAYING);
+  if (gameState.screen === GAME_STATES.PLAYING) {
+    screenEnteredAt = animationSeconds;
+  } else {
+    transitionTo(GAME_STATES.PLAYING);
+  }
+  audioManager.playEffect("restart");
 }
+
+function returnToLevelSelect() {
+  transitionTo(GAME_STATES.MENU);
+  audioManager.setPaused(false);
+}
+
+function unlockAudio() {
+  void audioManager.unlock();
+}
+
+window.addEventListener("keydown", unlockAudio);
+window.addEventListener("pointerdown", unlockAudio, { passive: true });
 
 function updateLevelOneRig(input, deltaSeconds) {
   const previousAzimuth = pantographRig.azimuth;
@@ -150,8 +194,34 @@ function update(deltaSeconds) {
     return;
   }
 
-  elapsedSeconds += deltaSeconds;
+  animationSeconds += deltaSeconds;
+  if (gameState.screen !== GAME_STATES.PAUSED) {
+    elapsedSeconds += deltaSeconds;
+  }
   const input = inputController.getSnapshot();
+
+  if (input.actionsPressed.has("toggleAudio")) {
+    audioManager.toggle();
+    persistProgress();
+  }
+
+  if (gameState.screen === GAME_STATES.PAUSED) {
+    const pauseAction = selectPauseAction(
+      input,
+      canvasWidth,
+      canvasHeight,
+    );
+    if (pauseAction === "resume") {
+      transitionTo(GAME_STATES.PLAYING);
+      audioManager.setPaused(false);
+      audioManager.playEffect("resume");
+    } else if (pauseAction === "restart") {
+      restartGame();
+    } else if (pauseAction === "menu") {
+      returnToLevelSelect();
+    }
+    return;
+  }
 
   if (
     gameState.screen === GAME_STATES.GAME_OVER ||
@@ -165,9 +235,22 @@ function update(deltaSeconds) {
     if (outcomeAction === "restart") {
       restartGame();
     } else if (outcomeAction === "menu") {
-      gameState = transitionGameState(gameState, GAME_STATES.MENU);
+      returnToLevelSelect();
     }
     return;
+  }
+
+  if (gameState.screen === GAME_STATES.PLAYING) {
+    if (input.actionsPressed.has("pause")) {
+      transitionTo(GAME_STATES.PAUSED);
+      audioManager.setPaused(true);
+      audioManager.playEffect("pause");
+      return;
+    }
+    if (input.actionsPressed.has("restart")) {
+      restartGame();
+      return;
+    }
   }
 
   if (gameState.screen === GAME_STATES.MENU) {
@@ -180,7 +263,8 @@ function update(deltaSeconds) {
       return;
     }
     resetLevel(selectedLevel);
-    gameState = transitionGameState(gameState, GAME_STATES.PLAYING);
+    transitionTo(GAME_STATES.PLAYING);
+    audioManager.playEffect("start");
   }
 
   if (gameState.screen !== GAME_STATES.PLAYING) {
@@ -197,6 +281,15 @@ function update(deltaSeconds) {
           canvasHeight,
         )
       : updateLevelOneRig(input, deltaSeconds);
+  const traceStarted =
+    input.buttonsPressed.has(0) || input.actionsPressed.has("confirm");
+  if (
+    traceStarted &&
+    (activeLevel !== 2 ||
+      !levelTwoState.nodes[levelTwoState.activeNodeIndex].stormSystem.blocked)
+  ) {
+    audioManager.playEffect("trace");
+  }
   updatePressure(pressureSystem, {
     azimuthChange: movement.azimuthChange,
     scaleChange: movement.scaleChange,
@@ -215,6 +308,9 @@ function update(deltaSeconds) {
   }
 
   if (activeLevel === 2) {
+    const completedBefore = levelTwoState.nodes.filter(
+      (node) => node.completed,
+    ).length;
     updateLevelTwo(
       levelTwoState,
       input,
@@ -222,6 +318,12 @@ function update(deltaSeconds) {
       canvasWidth,
       canvasHeight,
     );
+    const completedAfter = levelTwoState.nodes.filter(
+      (node) => node.completed,
+    ).length;
+    if (completedAfter > completedBefore) {
+      audioManager.playEffect("node");
+    }
     if (levelTwoState.completed) {
       finishRun(GAME_STATES.LEVEL_COMPLETE);
     }
@@ -274,6 +376,8 @@ function render() {
       canvasHeight,
       completedLevels,
       bestScores,
+      audioManager.isEnabled(),
+      saveNotice,
     );
     canvas.dataset.screen = gameState.screen;
     return;
@@ -354,7 +458,15 @@ function render() {
     coverage,
     completedNodes,
     nodeCount: activeLevel === 2 ? levelTwoState.nodes.length : 1,
-  });
+  }, animationSeconds - screenEnteredAt);
+  if (gameState.screen === GAME_STATES.PAUSED) {
+    renderPauseOverlay(
+      context,
+      canvasWidth,
+      canvasHeight,
+      animationSeconds - screenEnteredAt,
+    );
+  }
   canvas.dataset.screen = gameState.screen;
 }
 

@@ -38,6 +38,7 @@ export function createLevelTwoState() {
       stormSystem: createStormSystem(),
       accuracy: 0,
       completed: false,
+      completionEffectSeconds: 0,
     })),
     completed: false,
   };
@@ -178,6 +179,10 @@ export function updateLevelTwo(state, input, deltaSeconds, width, height) {
   const activeNodeIndex = state.activeNodeIndex;
 
   for (const [index, node] of state.nodes.entries()) {
+    node.completionEffectSeconds = Math.max(
+      0,
+      node.completionEffectSeconds - deltaSeconds,
+    );
     const layout = getLevelTwoNodeLayout(index, width, height);
     const geometry = getPantographGeometry(
       node.rig,
@@ -226,6 +231,7 @@ export function updateLevelTwo(state, input, deltaSeconds, width, height) {
     if (node.accuracy >= LEVEL_TWO_ACCURACY_GOAL) {
       node.completed = true;
       node.trace.activeStroke = null;
+      node.completionEffectSeconds = 0.72;
     }
   }
 
@@ -259,6 +265,38 @@ function drawNodeLinks(context, state, width, height) {
   context.restore();
 }
 
+function drawNodeCompletionEffect(context, node, origin) {
+  if (node.completionEffectSeconds <= 0) {
+    return;
+  }
+
+  const progress = 1 - node.completionEffectSeconds / 0.72;
+  const radius = 8 + progress * 34;
+  context.save();
+  context.globalAlpha = 1 - progress;
+  context.shadowColor = "#f3d37e";
+  context.shadowBlur = 12 * (1 - progress);
+  context.strokeStyle = "#f0d48d";
+  context.lineWidth = 2;
+  context.beginPath();
+  context.arc(origin.x, origin.y, radius, 0, Math.PI * 2);
+  context.stroke();
+  context.beginPath();
+  for (let ray = 0; ray < 8; ray += 1) {
+    const angle = (ray * Math.PI) / 4;
+    context.moveTo(
+      origin.x + Math.cos(angle) * radius * 0.48,
+      origin.y + Math.sin(angle) * radius * 0.48,
+    );
+    context.lineTo(
+      origin.x + Math.cos(angle) * (radius + 7),
+      origin.y + Math.sin(angle) * (radius + 7),
+    );
+  }
+  context.stroke();
+  context.restore();
+}
+
 function drawLevelTwoStatus(context, state, screen, width, height) {
   const fontSize = Math.max(8, Math.min(11, width * 0.014));
   const panelWidth = Math.min(width - 24, 340);
@@ -270,7 +308,7 @@ function drawLevelTwoStatus(context, state, screen, width, height) {
     ? "ROUTE BLOCKED - TURN NEEDLE"
     : node.stormSystem.warning
       ? "STORM NEAR - REPOSITION"
-      : "1-3 OR CLICK TO SWITCH | TAB NEXT | V VENT";
+      : "1-3 / CLICK SWITCH | TAB NEXT | V VENT | P PAUSE";
 
   context.save();
   context.fillStyle = "rgba(244, 233, 204, 0.95)";
@@ -422,6 +460,7 @@ export function renderLevelTwo(
       height,
       false,
     );
+    drawNodeCompletionEffect(context, node, layout.wallBounds.origin);
   }
 
   drawLevelTwoStatus(context, state, screen, width, height);

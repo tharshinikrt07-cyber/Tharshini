@@ -18,7 +18,7 @@ function getMenuLayout(width, height) {
   const buttonGroupHeight = compact
     ? buttonHeight * 2 + buttonGap
     : buttonHeight;
-  const footerHeight = fontSize * 3.4 + 16;
+  const footerHeight = fontSize * 4.4 + 16;
   const panelHeight = headerHeight + buttonGroupHeight + footerHeight + 24;
   const panelX = (width - panelWidth) / 2;
   const panelY = Math.max(8, (height - panelHeight) / 2);
@@ -85,7 +85,7 @@ export function selectLevelFromInput(input, width, height) {
   return button ? button.level : null;
 }
 
-export function getOutcomeButtons(width, height) {
+function getDialogButtons(width, height, specifications) {
   if (width <= 0 || height <= 0) {
     return [];
   }
@@ -99,24 +99,27 @@ export function getOutcomeButtons(width, height) {
   const buttonWidth = (panelWidth - 48 - buttonGap) / 2;
   const buttonY = panelY + panelHeight - buttonHeight - 14;
 
-  return [
-    {
-      action: "restart",
-      label: "REPLAY (R)",
-      x: panelX + 24,
-      y: buttonY,
-      width: buttonWidth,
-      height: buttonHeight,
-    },
-    {
-      action: "menu",
-      label: "LEVEL SELECT (M)",
-      x: panelX + 24 + buttonWidth + buttonGap,
-      y: buttonY,
-      width: buttonWidth,
-      height: buttonHeight,
-    },
-  ];
+  return specifications.map((specification, index) => ({
+    ...specification,
+    x: panelX + 24 + index * (buttonWidth + buttonGap),
+    y: buttonY,
+    width: buttonWidth,
+    height: buttonHeight,
+  }));
+}
+
+export function getOutcomeButtons(width, height) {
+  return getDialogButtons(width, height, [
+    { action: "restart", label: "REPLAY (R)" },
+    { action: "menu", label: "LEVEL SELECT (M)" },
+  ]);
+}
+
+export function getPauseButtons(width, height) {
+  return getDialogButtons(width, height, [
+    { action: "resume", label: "RESUME (P)" },
+    { action: "menu", label: "LEVEL SELECT (M)" },
+  ]);
 }
 
 export function selectOutcomeAction(input, width, height) {
@@ -136,6 +139,37 @@ export function selectOutcomeAction(input, width, height) {
   }
 
   const button = getOutcomeButtons(width, height).find(
+    ({ x, y, width: buttonWidth, height: buttonHeight }) =>
+      input.pointer.x >= x &&
+      input.pointer.x <= x + buttonWidth &&
+      input.pointer.y >= y &&
+      input.pointer.y <= y + buttonHeight,
+  );
+
+  return button ? button.action : null;
+}
+
+export function selectPauseAction(input, width, height) {
+  if (
+    input.actionsPressed.has("pause") ||
+    input.actionsPressed.has("confirm")
+  ) {
+    return "resume";
+  }
+
+  if (input.actionsPressed.has("restart")) {
+    return "restart";
+  }
+
+  if (input.actionsPressed.has("returnToMenu")) {
+    return "menu";
+  }
+
+  if (!input.buttonsPressed.has(0)) {
+    return null;
+  }
+
+  const button = getPauseButtons(width, height).find(
     ({ x, y, width: buttonWidth, height: buttonHeight }) =>
       input.pointer.x >= x &&
       input.pointer.x <= x + buttonWidth &&
@@ -202,6 +236,8 @@ export function renderLevelSelect(
   height,
   completedLevels,
   bestScores,
+  soundEnabled,
+  saveNotice,
 ) {
   if (width <= 0 || height <= 0) {
     return;
@@ -253,14 +289,14 @@ export function renderLevelSelect(
   context.fillStyle = INK;
   context.font = `bold ${fontSize * 0.76}px Georgia, serif`;
   context.fillText(
-    "ENTER / SPACE: LEVEL 1     L: LEVEL 2",
+    `ENTER / SPACE: LEVEL 1   L: LEVEL 2   B: SOUND ${soundEnabled ? "ON" : "OFF"}`,
     width / 2,
     layout.footerY,
     panel.width - 24,
   );
   context.font = `${fontSize * 0.7}px Georgia, serif`;
   context.fillText(
-    "Click a chart card to select. A/D turn | W/S scale | Hold Space to trace.",
+    "Click a chart card | A/D turn | W/S scale | Space trace | P pause.",
     width / 2,
     layout.footerY + fontSize * 1.2,
     panel.width - 24,
@@ -269,6 +305,13 @@ export function renderLevelSelect(
     "Score = coverage x 10 + 250 per clear + 2 per spare pressure point.",
     width / 2,
     layout.footerY + fontSize * 2.35,
+    panel.width - 24,
+  );
+  context.fillStyle = saveNotice ? ACCENT : INK;
+  context.fillText(
+    saveNotice || "Progress is saved automatically.",
+    width / 2,
+    layout.footerY + fontSize * 3.45,
     panel.width - 24,
   );
 }
@@ -324,6 +367,7 @@ export function renderOutcome(
   width,
   height,
   { level, score, pressure, coverage, completedNodes, nodeCount },
+  screenElapsedSeconds,
 ) {
   if (
     width <= 0 ||
@@ -333,6 +377,9 @@ export function renderOutcome(
     return;
   }
 
+  const opacity = Math.max(0, Math.min(1, screenElapsedSeconds / 0.24));
+  context.save();
+  context.globalAlpha = opacity;
   context.fillStyle = "rgba(35, 29, 21, 0.56)";
   context.fillRect(0, 0, width, height);
 
@@ -405,4 +452,74 @@ export function renderOutcome(
       button.width - 8,
     );
   }
+  context.restore();
+}
+
+export function renderPauseOverlay(
+  context,
+  width,
+  height,
+  screenElapsedSeconds,
+) {
+  if (width <= 0 || height <= 0) {
+    return;
+  }
+
+  const opacity = Math.max(0, Math.min(1, screenElapsedSeconds / 0.18));
+  const panelWidth = Math.min(width - 28, 460);
+  const panelHeight = Math.min(height - 28, 250);
+  const panel = {
+    x: (width - panelWidth) / 2,
+    y: (height - panelHeight) / 2,
+    width: panelWidth,
+    height: panelHeight,
+  };
+  const fontSize = Math.max(9, Math.min(17, width * 0.04));
+
+  context.save();
+  context.globalAlpha = opacity;
+  context.fillStyle = "rgba(35, 29, 21, 0.56)";
+  context.fillRect(0, 0, width, height);
+  drawPanel(context, panel, BORDER);
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  context.fillStyle = ACCENT;
+  context.font = `bold ${fontSize * 1.15}px Georgia, serif`;
+  context.fillText(
+    "PASSAGE PAUSED",
+    width / 2,
+    panel.y + panel.height * 0.25,
+    panel.width - 24,
+  );
+  context.fillStyle = INK;
+  context.font = `${fontSize * 0.78}px Georgia, serif`;
+  context.fillText(
+    "P / ESC / SPACE: RESUME | R: RESTART",
+    width / 2,
+    panel.y + panel.height * 0.48,
+    panel.width - 24,
+  );
+  context.fillText(
+    "M: LEVEL SELECT | B: SOUND",
+    width / 2,
+    panel.y + panel.height * 0.64,
+    panel.width - 24,
+  );
+
+  for (const button of getPauseButtons(width, height)) {
+    context.fillStyle = "#ecdfbd";
+    context.fillRect(button.x, button.y, button.width, button.height);
+    context.strokeStyle = BORDER;
+    context.lineWidth = 1.4;
+    context.strokeRect(button.x, button.y, button.width, button.height);
+    context.fillStyle = INK;
+    context.font = `bold ${Math.max(8, fontSize * 0.68)}px Georgia, serif`;
+    context.fillText(
+      button.label,
+      button.x + button.width / 2,
+      button.y + button.height / 2,
+      button.width - 8,
+    );
+  }
+  context.restore();
 }
