@@ -34,7 +34,7 @@ import {
   updateLevelThree,
   updateLevelThreeRig,
 } from "./level-three.js";
-import { updateLevelFive } from "./level-five.js";
+import { renderLevelFive, updateLevelFive } from "./level-five.js";
 import { consumeScarceVentReserve } from "./vent-reserve.js";
 import { createLevelState } from "./level-loader.js";
 import {
@@ -160,12 +160,17 @@ function getFinalScore() {
 function finishRun(screen) {
   transitionTo(screen);
   bestScores[activeLevel] = Math.max(bestScores[activeLevel], getFinalScore());
-  if (screen === GAME_STATES.LEVEL_COMPLETE) {
+  if (
+    screen === GAME_STATES.LEVEL_COMPLETE ||
+    screen === GAME_STATES.GAME_COMPLETE
+  ) {
     completedLevels.add(activeLevel);
   }
   persistProgress();
   audioManager.playEffect(
-    screen === GAME_STATES.LEVEL_COMPLETE ? "complete" : "fail",
+    [GAME_STATES.LEVEL_COMPLETE, GAME_STATES.GAME_COMPLETE].includes(screen)
+      ? "complete"
+      : "fail",
   );
 }
 
@@ -248,17 +253,25 @@ function update(deltaSeconds) {
 
   if (
     gameState.screen === GAME_STATES.GAME_OVER ||
-    gameState.screen === GAME_STATES.LEVEL_COMPLETE
+    gameState.screen === GAME_STATES.LEVEL_COMPLETE ||
+    gameState.screen === GAME_STATES.GAME_COMPLETE
   ) {
+    const outcomeMode =
+      gameState.screen === GAME_STATES.LEVEL_COMPLETE && activeLevel === 5
+        ? "continue"
+        : "replay";
     const outcomeAction = selectOutcomeAction(
       input,
       canvasWidth,
       canvasHeight,
+      outcomeMode,
     );
     if (outcomeAction === "restart") {
       restartGame();
     } else if (outcomeAction === "menu") {
       returnToLevelSelect();
+    } else if (outcomeAction === "continue") {
+      transitionTo(GAME_STATES.GAME_COMPLETE);
     }
     return;
   }
@@ -463,7 +476,9 @@ function render() {
   const isLevelTwo = !isMenu && activeLevel === 2 && levelTwoState;
   const isLevelThree = !isMenu && activeLevel === 3 && levelThreeState;
   const isLevelFour = !isMenu && activeLevel === 4 && levelFourState;
-  const hasCustomWalls = isLevelTwo || isLevelThree || isLevelFour;
+  const isLevelFive = !isMenu && activeLevel === 5 && levelFiveState;
+  const hasCustomWalls =
+    isLevelTwo || isLevelThree || isLevelFour || isLevelFive;
   renderSeaChart(context, canvasWidth, canvasHeight, elapsedSeconds, {
     drawWall: !hasCustomWalls,
     sectorLabel: isLevelTwo
@@ -472,7 +487,9 @@ function render() {
         ? "MULTI-RIG PASSAGE - SECTOR 03"
         : isLevelFour
           ? "SCARCE SUPPLY - SECTOR 04"
-          : "CALM TIDE - SECTOR 01",
+          : isLevelFive
+            ? "FINAL STORM PASSAGE - SECTOR 05"
+            : "CALM TIDE - SECTOR 01",
   });
 
   if (isMenu) {
@@ -503,6 +520,15 @@ function render() {
     renderLevelThree(
       context,
       levelThreeState,
+      gameState.screen,
+      canvasWidth,
+      canvasHeight,
+      elapsedSeconds,
+    );
+  } else if (isLevelFive) {
+    renderLevelFive(
+      context,
+      levelFiveState,
       gameState.screen,
       canvasWidth,
       canvasHeight,
@@ -557,7 +583,10 @@ function render() {
             .length
         : activeLevel === 4
           ? levelFourState.nodes.filter((node) => node.completed).length
-          : Number(levelOneProgress.completed);
+          : activeLevel === 5
+            ? levelFiveState.pantographs.filter((pantograph) => pantograph.completed)
+                .length
+            : Number(levelOneProgress.completed);
   const coverage =
     activeLevel === 2
       ? levelTwoState.nodes[levelTwoState.activeNodeIndex].accuracy
@@ -567,7 +596,11 @@ function render() {
           ].accuracy
         : activeLevel === 4
           ? levelFourState.nodes[levelFourState.activeNodeIndex].accuracy
-          : levelOneProgress.accuracy;
+          : activeLevel === 5
+            ? levelFiveState.pantographs[
+                levelFiveState.activePantographIndex
+              ].accuracy
+            : levelOneProgress.accuracy;
   const nodeCount =
     activeLevel === 2
       ? levelTwoState.nodes.length
@@ -575,7 +608,9 @@ function render() {
         ? levelThreeState.pantographs.length
         : activeLevel === 4
           ? levelFourState.nodes.length
-          : 1;
+          : activeLevel === 5
+            ? levelFiveState.pantographs.length
+            : 1;
   renderGameHud(
     context,
     canvasWidth,

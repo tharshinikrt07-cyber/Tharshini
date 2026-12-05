@@ -11,28 +11,29 @@ function getMenuLayout(width, height) {
     Math.min(16, width * 0.026, height * 0.035),
   );
   const compact = width < 600 && height >= 460;
-  const twoColumn = !compact && (width < 850 || height < 460);
+  const shortViewport = height < 460;
+  const columnCount = compact
+    ? 1
+    : width < 850 || shortViewport
+      ? 2
+      : 3;
   const panelWidth = Math.min(width - 24, 760);
   const buttonHeight = Math.max(
-    compact ? 40 : 48,
+    compact ? 40 : shortViewport ? 34 : 48,
     Math.min(86, height * (compact ? 0.1 : 0.13)),
   );
-  const buttonGap = compact ? 12 : 18;
+  const buttonGap = compact ? 12 : shortViewport ? 8 : 18;
   const headerHeight = fontSize * 4.4;
-  const buttonGroupHeight = compact
-    ? buttonHeight * 4 + buttonGap * 3
-    : twoColumn
-      ? buttonHeight * 2 + buttonGap
-      : buttonHeight;
+  const rowCount = compact ? 5 : Math.ceil(5 / columnCount);
+  const buttonGroupHeight =
+    buttonHeight * rowCount + buttonGap * (rowCount - 1);
   const footerHeight = fontSize * 4.4 + 16;
   const panelHeight = headerHeight + buttonGroupHeight + footerHeight + 24;
   const panelX = (width - panelWidth) / 2;
   const panelY = Math.max(8, (height - panelHeight) / 2);
   const buttonWidth = compact
     ? panelWidth - 32
-    : twoColumn
-      ? (panelWidth - 48 - buttonGap) / 2
-      : (panelWidth - 48 - buttonGap * 3) / 4;
+    : (panelWidth - 48 - buttonGap * (columnCount - 1)) / columnCount;
   const buttonY = panelY + headerHeight;
   const firstButtonX = compact
     ? panelX + (panelWidth - buttonWidth) / 2
@@ -41,17 +42,14 @@ function getMenuLayout(width, height) {
   return {
     fontSize,
     panel: { x: panelX, y: panelY, width: panelWidth, height: panelHeight },
-    buttons: Array.from({ length: 4 }, (_, index) => ({
+    buttons: Array.from({ length: 5 }, (_, index) => ({
       level: index + 1,
       x: compact
         ? firstButtonX
-        : firstButtonX +
-          (twoColumn ? index % 2 : index) * (buttonWidth + buttonGap),
+        : firstButtonX + (index % columnCount) * (buttonWidth + buttonGap),
       y: compact
         ? buttonY + index * (buttonHeight + buttonGap)
-        : twoColumn
-          ? buttonY + Math.floor(index / 2) * (buttonHeight + buttonGap)
-          : buttonY,
+        : buttonY + Math.floor(index / columnCount) * (buttonHeight + buttonGap),
       width: buttonWidth,
       height: buttonHeight,
     })),
@@ -78,6 +76,10 @@ export function selectLevelFromInput(input, width, height) {
 
   if (input.actionsPressed.has("startLevelFour")) {
     return 4;
+  }
+
+  if (input.actionsPressed.has("startLevelFive")) {
+    return 5;
   }
 
   if (input.actionsPressed.has("confirm")) {
@@ -122,11 +124,24 @@ function getDialogButtons(width, height, specifications) {
   }));
 }
 
-export function getOutcomeButtons(width, height) {
-  return getDialogButtons(width, height, [
-    { action: "restart", label: "REPLAY (R)" },
-    { action: "menu", label: "LEVEL SELECT (M)" },
-  ]);
+export function getOutcomeButtons(width, height, mode = "replay") {
+  const specifications =
+    mode === "continue"
+      ? [
+          { action: "continue", label: "COMPLETE ATLAS (ENTER)" },
+          { action: "menu", label: "LEVEL SELECT (M)" },
+        ]
+      : mode === "playAgain"
+        ? [
+            { action: "restart", label: "PLAY AGAIN (R)" },
+            { action: "menu", label: "LEVEL SELECT (M)" },
+          ]
+        : [
+            { action: "restart", label: "REPLAY (R)" },
+            { action: "menu", label: "LEVEL SELECT (M)" },
+          ];
+
+  return getDialogButtons(width, height, specifications);
 }
 
 export function getPauseButtons(width, height) {
@@ -136,12 +151,13 @@ export function getPauseButtons(width, height) {
   ]);
 }
 
-export function selectOutcomeAction(input, width, height) {
-  if (
-    input.actionsPressed.has("restart") ||
-    input.actionsPressed.has("confirm")
-  ) {
+export function selectOutcomeAction(input, width, height, mode = "replay") {
+  if (input.actionsPressed.has("restart")) {
     return "restart";
+  }
+
+  if (input.actionsPressed.has("confirm")) {
+    return mode === "continue" ? "continue" : "restart";
   }
 
   if (input.actionsPressed.has("returnToMenu")) {
@@ -152,7 +168,7 @@ export function selectOutcomeAction(input, width, height) {
     return null;
   }
 
-  const button = getOutcomeButtons(width, height).find(
+  const button = getOutcomeButtons(width, height, mode).find(
     ({ x, y, width: buttonWidth, height: buttonHeight }) =>
       input.pointer.x >= x &&
       input.pointer.x <= x + buttonWidth &&
@@ -225,6 +241,7 @@ function drawLevelCard(context, button, description, completion, fontSize) {
     "LEVEL 2 - STORM ROUTE",
     "LEVEL 3 - MULTI-RIG PASSAGE",
     "LEVEL 4 - SCARCE ROUTE",
+    "LEVEL 5 - FINAL CHART",
   ];
   context.fillText(
     titles[button.level - 1],
@@ -319,11 +336,18 @@ export function renderLevelSelect(
     completionLabel(4),
     fontSize,
   );
+  drawLevelCard(
+    context,
+    layout.buttons[4],
+    "Three rigs | Storms | Scarce venting",
+    completionLabel(5),
+    fontSize,
+  );
 
   context.fillStyle = INK;
   context.font = `bold ${fontSize * 0.76}px Georgia, serif`;
   context.fillText(
-    `ENTER / SPACE: LEVEL 1   L: LEVEL 2   3: LEVEL 3   4: LEVEL 4   B: SOUND ${soundEnabled ? "ON" : "OFF"}`,
+    `ENTER/SPACE: 1   L: 2   3: 3   4: 4   5: 5   B: SOUND ${soundEnabled ? "ON" : "OFF"}`,
     width / 2,
     layout.footerY,
     panel.width - 24,
@@ -388,7 +412,7 @@ export function renderGameHud(
   context.fillText(
     level === 1
       ? `WALL ${coverage}% / 40%`
-      : level === 3
+      : level === 3 || level === 5
         ? `RIGS ${completedNodes}/${nodeCount} | ${coverage}%`
         : `NODES ${completedNodes}/${nodeCount} | ${coverage}%`,
     x + 8,
@@ -408,7 +432,11 @@ export function renderOutcome(
   if (
     width <= 0 ||
     height <= 0 ||
-    ![GAME_STATES.LEVEL_COMPLETE, GAME_STATES.GAME_OVER].includes(screen)
+    ![
+      GAME_STATES.LEVEL_COMPLETE,
+      GAME_STATES.GAME_COMPLETE,
+      GAME_STATES.GAME_OVER,
+    ].includes(screen)
   ) {
     return;
   }
@@ -427,7 +455,16 @@ export function renderOutcome(
     width: panelWidth,
     height: panelHeight,
   };
-  const isComplete = screen === GAME_STATES.LEVEL_COMPLETE;
+  const isGameComplete = screen === GAME_STATES.GAME_COMPLETE;
+  const isComplete =
+    screen === GAME_STATES.LEVEL_COMPLETE || isGameComplete;
+  const finalLevelWin =
+    screen === GAME_STATES.LEVEL_COMPLETE && level === 5;
+  const buttonMode = isGameComplete
+    ? "playAgain"
+    : finalLevelWin
+      ? "continue"
+      : "replay";
   const accent = isComplete ? "#557b62" : ACCENT;
   const fontSize = Math.max(9, Math.min(17, width * 0.04));
   drawPanel(context, panel, accent);
@@ -437,7 +474,13 @@ export function renderOutcome(
   context.fillStyle = accent;
   context.font = `bold ${fontSize * 1.15}px Georgia, serif`;
   context.fillText(
-    isComplete ? "PASSAGE CHARTED" : "PRESSURE REDLINE",
+    isGameComplete
+      ? "ATLAS COMPLETE"
+      : finalLevelWin
+        ? "FINAL LEVEL CHARTED"
+        : isComplete
+          ? "PASSAGE CHARTED"
+          : "PRESSURE REDLINE",
     width / 2,
     panel.y + panel.height * 0.22,
     panel.width - 24,
@@ -445,15 +488,19 @@ export function renderOutcome(
   context.fillStyle = INK;
   context.font = `${fontSize * 0.8}px Georgia, serif`;
   context.fillText(
-    isComplete
-      ? level === 1
-        ? "The calm passage is safely mapped."
-        : level === 2
-          ? "All three storm-route nodes are charted."
-          : level === 3
-            ? "All three pantographs have charted the route."
-            : "The scarce-supply storm route is charted."
-      : `Pressure reached ${Math.round(pressure)}% - above the redline.`,
+    isGameComplete
+      ? "The final chart is mapped - your G1620 expedition is complete."
+      : isComplete
+        ? level === 1
+          ? "The calm passage is safely mapped."
+          : level === 2
+            ? "All three storm-route nodes are charted."
+            : level === 3
+              ? "All three pantographs have charted the route."
+              : level === 4
+                ? "The scarce-supply storm route is charted."
+                : "All three final storm pantographs are charted."
+        : `Pressure reached ${Math.round(pressure)}% - above the redline.`,
     width / 2,
     panel.y + panel.height * 0.4,
     panel.width - 24,
@@ -471,7 +518,7 @@ export function renderOutcome(
   context.fillText(
     level === 1
       ? `Wall coverage: ${coverage}%`
-      : level === 3
+      : level === 3 || level === 5
         ? `Pantographs complete: ${completedNodes}/${nodeCount} | Active coverage: ${coverage}%`
         : `Nodes complete: ${completedNodes}/${nodeCount} | Active coverage: ${coverage}%`,
     width / 2,
@@ -479,7 +526,7 @@ export function renderOutcome(
     panel.width - 24,
   );
 
-  for (const button of getOutcomeButtons(width, height)) {
+  for (const button of getOutcomeButtons(width, height, buttonMode)) {
     context.fillStyle = "#ecdfbd";
     context.fillRect(button.x, button.y, button.width, button.height);
     context.strokeStyle = BORDER;

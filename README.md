@@ -25,9 +25,12 @@ support.
   independent pantographs. Switch rigs while preserving each rig's trace.
 - **Level 4 - Scarce Supply:** Chart three nodes through storms that move twice
   as fast as Level 2. Venting is limited to a six-second reserve for the run.
+- **Level 5 - Final Storm Passage:** Switch between three independent
+  pantographs while storms move twice as fast and venting remains limited to
+  six seconds. Chart all three rigs, then continue to the game-complete screen.
 - Manage central pressure while turning, changing scale, and tracing. Hold
-  **V** to vent; Level 4 has only six seconds of venting available. The
-  redline is 90%.
+  **V** to vent; Levels 4 and 5 have only six seconds of venting available.
+  The redline is 90%.
 - Final score combines coverage, completed walls/nodes, and remaining pressure
   reserve.
 
@@ -39,6 +42,7 @@ support.
 | Start Level 2 | L from the level select | Click the Level 2 card |
 | Start Level 3 | 3 from the level select | Click the Level 3 card |
 | Start Level 4 | 4 from the level select | Click the Level 4 card |
+| Start Level 5 | 5 from the level select | Click the Level 5 card |
 | Turn the needle | A/D or Left/Right | Left-drag to aim and trace |
 | Change scale | W/S or Up/Down | - |
 | Trace a blueprint | Hold Space while turning | Hold and drag the left button |
@@ -47,10 +51,12 @@ support.
 | Pause or resume | P or Escape | Use the pause dialog |
 | Restart the current run | R | Use the result or pause dialog |
 | Return to level select | M from pause or result screens | Use the dialog button |
+| Continue after the Level 5 win | Enter or Space | Click Complete Atlas |
 | Toggle sound | B | - |
 | Select a Level 2 node | 1-3, or Tab for the next incomplete node | Click near a node's rig pivot |
 | Select a Level 3 pantograph | 1-3, or Tab for the next incomplete rig | Click near a pantograph's pivot |
 | Select a Level 4 node | 1-3, or Tab for the next incomplete node | Click near a node's rig pivot |
+| Select a Level 5 pantograph | 1-3, or Tab for the next incomplete rig | Click near a pantograph's pivot |
 
 ## Saves and audio
 

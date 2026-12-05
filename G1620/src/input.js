@@ -11,6 +11,7 @@ export const CONTROL_BINDINGS = Object.freeze({
   startLevelTwo: Object.freeze(["KeyL"]),
   startLevelThree: Object.freeze(["Digit3"]),
   startLevelFour: Object.freeze(["Digit4"]),
+  startLevelFive: Object.freeze(["Digit5"]),
   selectNodeOne: Object.freeze(["Digit1"]),
   selectNodeTwo: Object.freeze(["Digit2"]),
   selectNodeThree: Object.freeze(["Digit3"]),
