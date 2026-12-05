@@ -59,7 +59,8 @@ style.
   selection and Tab for cycling. Keep the unfinished level out of the menu.
 - **Phase 23:** Add Level 3's chart layout, HUD, win/lose handling, and instant
   restart.
-- **Phase 24:** Add Level 4 resource scarcity and faster declination storms.
+- **Phase 24:** Add a finite six-second vent reserve and double-speed
+  declination storms for Level 4 only.
 - **Phase 25:** Add Level 4's layout and outcomes, restart behavior, and balance.
 - **Phase 26:** Combine multi-pantograph switching, scarce resources, and
   storms for Level 5.

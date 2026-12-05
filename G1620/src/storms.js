@@ -21,9 +21,14 @@ const STORM_PATHS = Object.freeze([
   }),
 ]);
 
-export function createStormSystem() {
+export function createStormSystem(speedMultiplier = 1) {
+  if (!Number.isFinite(speedMultiplier) || speedMultiplier <= 0) {
+    throw new TypeError("Storm speed must be a positive finite number.");
+  }
+
   return {
     elapsedSeconds: 0,
+    speedMultiplier,
     zones: [],
     blocked: false,
     warning: false,
@@ -86,6 +91,8 @@ export function updateStormSystem(
 ) {
   if (
     !stormSystem ||
+    !Number.isFinite(stormSystem.speedMultiplier) ||
+    stormSystem.speedMultiplier <= 0 ||
     !Number.isFinite(deltaSeconds) ||
     deltaSeconds < 0 ||
     !Number.isFinite(zoneScale) ||
@@ -97,7 +104,7 @@ export function updateStormSystem(
     throw new TypeError("Storm updates require valid layout and timing values.");
   }
 
-  stormSystem.elapsedSeconds += deltaSeconds;
+  stormSystem.elapsedSeconds += deltaSeconds * stormSystem.speedMultiplier;
   const elapsedSeconds = stormSystem.elapsedSeconds;
   const routeX = wallBounds.origin.x - pivot.x;
   const routeY = wallBounds.origin.y - pivot.y;

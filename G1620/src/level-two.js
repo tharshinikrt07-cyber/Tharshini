@@ -29,13 +29,13 @@ const NODE_SELECTION_ACTIONS = Object.freeze([
   "selectNodeThree",
 ]);
 
-export function createLevelTwoState() {
+export function createLevelTwoState(stormSpeedMultiplier = 1) {
   return {
     activeNodeIndex: 0,
     nodes: Array.from({ length: LEVEL_TWO_NODE_COUNT }, () => ({
       rig: createPantographRig(),
       trace: createBlueprintTrace(),
-      stormSystem: createStormSystem(),
+      stormSystem: createStormSystem(stormSpeedMultiplier),
       accuracy: 0,
       completed: false,
       completionEffectSeconds: 0,

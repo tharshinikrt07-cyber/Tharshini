@@ -14,7 +14,14 @@ export function createPressureSystem() {
 
 export function updatePressure(
   pressureSystem,
-  { azimuthChange, scaleChange, isTracing, isVenting, deltaSeconds },
+  {
+    azimuthChange,
+    scaleChange,
+    isTracing,
+    isVenting,
+    deltaSeconds,
+    ventingSeconds = deltaSeconds,
+  },
 ) {
   if (
     !pressureSystem ||
@@ -23,6 +30,9 @@ export function updatePressure(
     !Number.isFinite(scaleChange) ||
     !Number.isFinite(deltaSeconds) ||
     deltaSeconds < 0 ||
+    !Number.isFinite(ventingSeconds) ||
+    ventingSeconds < 0 ||
+    ventingSeconds > deltaSeconds ||
     typeof isTracing !== "boolean" ||
     typeof isVenting !== "boolean"
   ) {
@@ -35,7 +45,7 @@ export function updatePressure(
     (isTracing ? TRACING_COST_PER_SECOND * deltaSeconds : 0);
 
   const ventedPressure = isVenting
-    ? VENTING_RATE_PER_SECOND * deltaSeconds
+    ? VENTING_RATE_PER_SECOND * ventingSeconds
     : 0;
   pressureSystem.value = Math.min(
     PRESSURE_CAPACITY,

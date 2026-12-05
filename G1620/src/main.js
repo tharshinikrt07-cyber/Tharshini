@@ -34,6 +34,7 @@ import {
   updateLevelThree,
   updateLevelThreeRig,
 } from "./level-three.js";
+import { consumeLevelFourVentReserve } from "./level-four.js";
 import { createLevelState } from "./level-loader.js";
 import {
   createPressureSystem,
@@ -82,6 +83,7 @@ export const pressureSystem = createPressureSystem();
 export let levelOneProgress = createLevelOneProgress();
 export let levelTwoState = null;
 export let levelThreeState = null;
+export let levelFourState = null;
 export let activeLevel = 1;
 let canvasWidth = 0;
 let canvasHeight = 0;
@@ -115,6 +117,7 @@ function resetLevel(level) {
   levelOneProgress = levelState.levelOneProgress;
   levelTwoState = levelState.levelTwoState;
   levelThreeState = levelState.levelThreeState;
+  levelFourState = levelState.levelFourState || null;
 }
 
 function getRunScore() {
@@ -312,6 +315,21 @@ function update(deltaSeconds) {
   ) {
     audioManager.playEffect("trace");
   }
+  const ventRequested = input.actionsDown.has("vent");
+  const isVenting =
+    activeLevel === 4
+      ? ventRequested && pressureSystem.value > 0
+      : ventRequested;
+  const ventingSeconds =
+    activeLevel === 4
+      ? consumeLevelFourVentReserve(
+          levelFourState,
+          isVenting,
+          deltaSeconds,
+        )
+      : isVenting
+        ? deltaSeconds
+        : 0;
   updatePressure(pressureSystem, {
     azimuthChange: movement.azimuthChange,
     scaleChange: movement.scaleChange,
@@ -320,7 +338,8 @@ function update(deltaSeconds) {
       input.buttonsPressed.has(0) ||
       input.actionsDown.has("confirm") ||
       input.actionsPressed.has("confirm"),
-    isVenting: input.actionsDown.has("vent"),
+    isVenting: ventingSeconds > 0,
+    ventingSeconds,
     deltaSeconds,
   });
   if (pressureSystem.value >= PRESSURE_REDLINE) {
