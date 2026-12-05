@@ -24,12 +24,12 @@ and 5 share a six-second vent reserve.
 ## Run the game
 
 - Double-click [`G1620/index.html`](G1620/index.html) to open the game in a
-  browser.
+  browser directly; no web server is required.
 - Or open this repository in VS Code, open `G1620/index.html`, and choose **Go
   Live**.
 
-No build step, npm packages, or framework are required. Go Live is recommended
-if your browser restricts local-file modules or local storage.
+No build step, npm packages, or framework are required. The entry point loads a
+classic-script bundle so it also works from the `file://` protocol.
 
 ## Controls
 
@@ -69,7 +69,8 @@ starts after a user gesture; press **B** to mute or restore it.
 
 - `G1620/index.html` - Canvas entry point
 - `G1620/styles/main.css` - Responsive page and canvas styles
-- `G1620/src/` - Game state, controls, tracing, pantograph, levels, pressure,
-  storms, audio, saves, and rendering
+- `G1620/src/classic-bundle.js` - Browser bundle loaded by the entry point
+- `G1620/src/` - Game source modules for state, controls, tracing, pantograph,
+  levels, pressure, storms, audio, saves, and rendering
 
 All game visuals are drawn at runtime; no external game assets are required.
