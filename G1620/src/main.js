@@ -35,7 +35,10 @@ import {
   updateLevelThreeRig,
 } from "./level-three.js";
 import { renderLevelFive, updateLevelFive } from "./level-five.js";
-import { consumeScarceVentReserve } from "./vent-reserve.js";
+import {
+  consumeScarceVentReserve,
+  SCARCE_VENT_RESERVE_SECONDS,
+} from "./vent-reserve.js";
 import { createLevelState } from "./level-loader.js";
 import {
   createPressureSystem,
@@ -379,7 +382,7 @@ function update(deltaSeconds) {
     scarceVentLevel
       ? ventRequested && pressureSystem.value > 0
       : ventRequested;
-  const ventingSeconds =
+  const requestedVentingSeconds =
     scarceVentLevel
       ? consumeScarceVentReserve(
           activeLevel === 4 ? levelFourState : levelFiveState,
@@ -389,7 +392,7 @@ function update(deltaSeconds) {
       : isVenting
         ? deltaSeconds
         : 0;
-  updatePressure(pressureSystem, {
+  const effectiveVentingSeconds = updatePressure(pressureSystem, {
     azimuthChange: movement.azimuthChange,
     scaleChange: movement.scaleChange,
     isTracing:
@@ -397,10 +400,22 @@ function update(deltaSeconds) {
       input.buttonsPressed.has(0) ||
       input.actionsDown.has("confirm") ||
       input.actionsPressed.has("confirm"),
-    isVenting: ventingSeconds > 0,
-    ventingSeconds,
+    isVenting: requestedVentingSeconds > 0,
+    ventingSeconds: requestedVentingSeconds,
     deltaSeconds,
   });
+  if (scarceVentLevel) {
+    const ventState = activeLevel === 4 ? levelFourState : levelFiveState;
+    ventState.ventReserveSeconds = Math.max(
+      0,
+      Math.min(
+        SCARCE_VENT_RESERVE_SECONDS,
+        ventState.ventReserveSeconds +
+          requestedVentingSeconds -
+          effectiveVentingSeconds,
+      ),
+    );
+  }
   if (pressureSystem.value >= PRESSURE_REDLINE) {
     pressureSystem.isVenting = false;
     finishRun(GAME_STATES.GAME_OVER);

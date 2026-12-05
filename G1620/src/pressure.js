@@ -44,14 +44,24 @@ export function updatePressure(
     Math.abs(scaleChange) * SCALE_COST_PER_UNIT +
     (isTracing ? TRACING_COST_PER_SECOND * deltaSeconds : 0);
 
-  const ventedPressure = isVenting
-    ? VENTING_RATE_PER_SECOND * ventingSeconds
+  const pressureBeforeVenting = Math.max(
+    0,
+    pressureSystem.value + actionPressure,
+  );
+  const effectiveVentingSeconds = isVenting
+    ? Math.min(
+        ventingSeconds,
+        pressureBeforeVenting / VENTING_RATE_PER_SECOND,
+      )
     : 0;
+  const ventedPressure =
+    VENTING_RATE_PER_SECOND * effectiveVentingSeconds;
   pressureSystem.value = Math.min(
     PRESSURE_CAPACITY,
-    Math.max(0, pressureSystem.value + actionPressure - ventedPressure),
+    Math.max(0, pressureBeforeVenting - ventedPressure),
   );
-  pressureSystem.isVenting = isVenting;
+  pressureSystem.isVenting = effectiveVentingSeconds > 0;
+  return effectiveVentingSeconds;
 }
 
 function drawPressureZone(context, centerX, centerY, radius, start, end, color) {
