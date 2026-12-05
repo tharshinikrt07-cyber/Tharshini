@@ -10,13 +10,16 @@ function getMenuLayout(width, height) {
     8,
     Math.min(16, width * 0.026, height * 0.035),
   );
-  const compact = width < 720;
+  const compact = width < 600;
   const panelWidth = Math.min(width - 24, 760);
-  const buttonHeight = Math.max(48, Math.min(86, height * 0.13));
+  const buttonHeight = Math.max(
+    compact ? 40 : 48,
+    Math.min(86, height * (compact ? 0.1 : 0.13)),
+  );
   const buttonGap = compact ? 12 : 18;
   const headerHeight = fontSize * 4.4;
   const buttonGroupHeight = compact
-    ? buttonHeight * 2 + buttonGap
+    ? buttonHeight * 3 + buttonGap * 2
     : buttonHeight;
   const footerHeight = fontSize * 4.4 + 16;
   const panelHeight = headerHeight + buttonGroupHeight + footerHeight + 24;
@@ -24,7 +27,7 @@ function getMenuLayout(width, height) {
   const panelY = Math.max(8, (height - panelHeight) / 2);
   const buttonWidth = compact
     ? panelWidth - 32
-    : (panelWidth - 48 - buttonGap) / 2;
+    : (panelWidth - 48 - buttonGap * 2) / 3;
   const buttonY = panelY + headerHeight;
   const firstButtonX = compact
     ? panelX + (panelWidth - buttonWidth) / 2
@@ -33,22 +36,15 @@ function getMenuLayout(width, height) {
   return {
     fontSize,
     panel: { x: panelX, y: panelY, width: panelWidth, height: panelHeight },
-    buttons: [
-      {
-        level: 1,
-        x: firstButtonX,
-        y: buttonY,
-        width: buttonWidth,
-        height: buttonHeight,
-      },
-      {
-        level: 2,
-        x: compact ? firstButtonX : firstButtonX + buttonWidth + buttonGap,
-        y: compact ? buttonY + buttonHeight + buttonGap : buttonY,
-        width: buttonWidth,
-        height: buttonHeight,
-      },
-    ],
+    buttons: Array.from({ length: 3 }, (_, index) => ({
+      level: index + 1,
+      x: compact
+        ? firstButtonX
+        : firstButtonX + index * (buttonWidth + buttonGap),
+      y: compact ? buttonY + index * (buttonHeight + buttonGap) : buttonY,
+      width: buttonWidth,
+      height: buttonHeight,
+    })),
     footerY: buttonY + buttonGroupHeight + fontSize * 1.3,
   };
 }
@@ -64,6 +60,10 @@ export function getLevelSelectButtons(width, height) {
 export function selectLevelFromInput(input, width, height) {
   if (input.actionsPressed.has("startLevelTwo")) {
     return 2;
+  }
+
+  if (input.actionsPressed.has("startLevelThree")) {
+    return 3;
   }
 
   if (input.actionsPressed.has("confirm")) {
@@ -206,8 +206,13 @@ function drawLevelCard(context, button, description, completion, fontSize) {
   context.textBaseline = "middle";
   context.fillStyle = ACCENT;
   context.font = `bold ${fontSize * 0.9}px Georgia, serif`;
+  const titles = [
+    "LEVEL 1 - GUIDED PASSAGE",
+    "LEVEL 2 - STORM ROUTE",
+    "LEVEL 3 - MULTI-RIG PASSAGE",
+  ];
   context.fillText(
-    button.level === 1 ? "LEVEL 1 - GUIDED PASSAGE" : "LEVEL 2 - STORM ROUTE",
+    titles[button.level - 1],
     button.x + button.width / 2,
     button.y + button.height * 0.28,
     button.width - 16,
@@ -285,11 +290,18 @@ export function renderLevelSelect(
     completionLabel(2),
     fontSize,
   );
+  drawLevelCard(
+    context,
+    layout.buttons[2],
+    "Three pantographs | Switch between rigs",
+    completionLabel(3),
+    fontSize,
+  );
 
   context.fillStyle = INK;
   context.font = `bold ${fontSize * 0.76}px Georgia, serif`;
   context.fillText(
-    `ENTER / SPACE: LEVEL 1   L: LEVEL 2   B: SOUND ${soundEnabled ? "ON" : "OFF"}`,
+    `ENTER / SPACE: LEVEL 1   L: LEVEL 2   3: LEVEL 3   B: SOUND ${soundEnabled ? "ON" : "OFF"}`,
     width / 2,
     layout.footerY,
     panel.width - 24,
@@ -354,7 +366,9 @@ export function renderGameHud(
   context.fillText(
     level === 1
       ? `WALL ${coverage}% / 40%`
-      : `NODES ${completedNodes}/${nodeCount} | ${coverage}%`,
+      : level === 3
+        ? `RIGS ${completedNodes}/${nodeCount} | ${coverage}%`
+        : `NODES ${completedNodes}/${nodeCount} | ${coverage}%`,
     x + 8,
     y + 27,
     panelWidth - 16,
@@ -412,7 +426,9 @@ export function renderOutcome(
     isComplete
       ? level === 1
         ? "The calm passage is safely mapped."
-        : "All three storm-route nodes are charted."
+        : level === 2
+          ? "All three storm-route nodes are charted."
+          : "All three pantographs have charted the route."
       : `Pressure reached ${Math.round(pressure)}% - above the redline.`,
     width / 2,
     panel.y + panel.height * 0.4,
@@ -431,7 +447,9 @@ export function renderOutcome(
   context.fillText(
     level === 1
       ? `Wall coverage: ${coverage}%`
-      : `Nodes complete: ${completedNodes}/${nodeCount} | Active coverage: ${coverage}%`,
+      : level === 3
+        ? `Pantographs complete: ${completedNodes}/${nodeCount} | Active coverage: ${coverage}%`
+        : `Nodes complete: ${completedNodes}/${nodeCount} | Active coverage: ${coverage}%`,
     width / 2,
     panel.y + panel.height * 0.72,
     panel.width - 24,

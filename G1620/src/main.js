@@ -29,6 +29,11 @@ import {
   updateLevelTwo,
   updateLevelTwoRig,
 } from "./level-two.js";
+import {
+  renderLevelThree,
+  updateLevelThree,
+  updateLevelThreeRig,
+} from "./level-three.js";
 import { createLevelState } from "./level-loader.js";
 import {
   createPressureSystem,
@@ -113,7 +118,12 @@ function resetLevel(level) {
 }
 
 function getRunScore() {
-  const nodes = activeLevel === 2 ? levelTwoState.nodes : null;
+  const nodes =
+    activeLevel === 2
+      ? levelTwoState.nodes
+      : activeLevel === 3
+        ? levelThreeState.pantographs
+        : null;
   const coverage = nodes
     ? nodes.reduce((total, node) => total + node.accuracy, 0)
     : levelOneProgress.accuracy;
@@ -268,6 +278,7 @@ function update(deltaSeconds) {
     resetLevel(selectedLevel);
     transitionTo(GAME_STATES.PLAYING);
     audioManager.playEffect("start");
+    return;
   }
 
   if (gameState.screen !== GAME_STATES.PLAYING) {
@@ -283,7 +294,15 @@ function update(deltaSeconds) {
           canvasWidth,
           canvasHeight,
         )
-      : updateLevelOneRig(input, deltaSeconds);
+      : activeLevel === 3
+        ? updateLevelThreeRig(
+            levelThreeState,
+            input,
+            deltaSeconds,
+            canvasWidth,
+            canvasHeight,
+          )
+        : updateLevelOneRig(input, deltaSeconds);
   const traceStarted =
     input.buttonsPressed.has(0) || input.actionsPressed.has("confirm");
   if (
@@ -333,6 +352,23 @@ function update(deltaSeconds) {
     return;
   }
 
+  if (activeLevel === 3) {
+    const pantographCompleted = updateLevelThree(
+      levelThreeState,
+      input,
+      deltaSeconds,
+      canvasWidth,
+      canvasHeight,
+    );
+    if (pantographCompleted) {
+      audioManager.playEffect("node");
+    }
+    if (levelThreeState.completed) {
+      finishRun(GAME_STATES.LEVEL_COMPLETE);
+    }
+    return;
+  }
+
   const geometry = getPantographGeometry(
     pantographRig,
     canvasWidth,
@@ -365,11 +401,15 @@ function update(deltaSeconds) {
 function render() {
   const isMenu = gameState.screen === GAME_STATES.MENU;
   const isLevelTwo = !isMenu && activeLevel === 2 && levelTwoState;
+  const isLevelThree = !isMenu && activeLevel === 3 && levelThreeState;
+  const hasCustomWalls = isLevelTwo || isLevelThree;
   renderSeaChart(context, canvasWidth, canvasHeight, elapsedSeconds, {
-    drawWall: !isLevelTwo,
+    drawWall: !hasCustomWalls,
     sectorLabel: isLevelTwo
       ? "DECLINATION STORMS - SECTOR 02"
-      : "CALM TIDE - SECTOR 01",
+      : isLevelThree
+        ? "MULTI-RIG PASSAGE - SECTOR 03"
+        : "CALM TIDE - SECTOR 01",
   });
 
   if (isMenu) {
@@ -391,6 +431,15 @@ function render() {
     renderLevelTwo(
       context,
       levelTwoState,
+      gameState.screen,
+      canvasWidth,
+      canvasHeight,
+      elapsedSeconds,
+    );
+  } else if (isLevelThree) {
+    renderLevelThree(
+      context,
+      levelThreeState,
       gameState.screen,
       canvasWidth,
       canvasHeight,
@@ -440,11 +489,24 @@ function render() {
   const completedNodes =
     activeLevel === 2
       ? levelTwoState.nodes.filter((node) => node.completed).length
-      : Number(levelOneProgress.completed);
+      : activeLevel === 3
+        ? levelThreeState.pantographs.filter((pantograph) => pantograph.completed)
+            .length
+        : Number(levelOneProgress.completed);
   const coverage =
     activeLevel === 2
       ? levelTwoState.nodes[levelTwoState.activeNodeIndex].accuracy
-      : levelOneProgress.accuracy;
+      : activeLevel === 3
+        ? levelThreeState.pantographs[
+            levelThreeState.activePantographIndex
+          ].accuracy
+        : levelOneProgress.accuracy;
+  const nodeCount =
+    activeLevel === 2
+      ? levelTwoState.nodes.length
+      : activeLevel === 3
+        ? levelThreeState.pantographs.length
+        : 1;
   renderGameHud(
     context,
     canvasWidth,
@@ -452,7 +514,7 @@ function render() {
     activeLevel,
     coverage,
     completedNodes,
-    activeLevel === 2 ? levelTwoState.nodes.length : 1,
+    nodeCount,
   );
   renderOutcome(context, gameState.screen, canvasWidth, canvasHeight, {
     level: activeLevel,
@@ -460,7 +522,7 @@ function render() {
     pressure: pressureSystem.value,
     coverage,
     completedNodes,
-    nodeCount: activeLevel === 2 ? levelTwoState.nodes.length : 1,
+    nodeCount,
   }, animationSeconds - screenEnteredAt);
   if (gameState.screen === GAME_STATES.PAUSED) {
     renderPauseOverlay(

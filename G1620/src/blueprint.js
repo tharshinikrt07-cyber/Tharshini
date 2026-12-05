@@ -327,6 +327,7 @@ export function renderBlueprintTrace(
   radius,
   width,
   height,
+  options = {},
 ) {
   if (radius <= 0 || width <= 0 || height <= 0) {
     return;
@@ -334,5 +335,7 @@ export function renderBlueprintTrace(
 
   drawBlueprintGuide(context, pivot, radius);
   drawRecordedStrokes(context, trace.strokes, pivot, radius);
-  drawBlueprintLabels(context, trace, pivot, radius, width, height);
+  if (options.showLabels !== false) {
+    drawBlueprintLabels(context, trace, pivot, radius, width, height);
+  }
 }
