@@ -5,6 +5,12 @@ const EFFECTS = Object.freeze({
   start: Object.freeze([
     Object.freeze({ frequency: 440, duration: 0.14, volume: 0.12 }),
   ]),
+  menuHover: Object.freeze([
+    Object.freeze({ frequency: 660, duration: 0.06, volume: 0.045 }),
+  ]),
+  toggle: Object.freeze([
+    Object.freeze({ frequency: 740, duration: 0.09, volume: 0.07 }),
+  ]),
   trace: Object.freeze([
     Object.freeze({ frequency: 620, duration: 0.09, volume: 0.12 }),
   ]),
@@ -16,6 +22,12 @@ const EFFECTS = Object.freeze({
     Object.freeze({ frequency: 392, duration: 0.23, volume: 0.16 }),
     Object.freeze({ frequency: 523, offset: 0.13, duration: 0.23, volume: 0.16 }),
     Object.freeze({ frequency: 784, offset: 0.26, duration: 0.34, volume: 0.14 }),
+  ]),
+  gameComplete: Object.freeze([
+    Object.freeze({ frequency: 523, duration: 0.28, volume: 0.14 }),
+    Object.freeze({ frequency: 659, offset: 0.12, duration: 0.3, volume: 0.14 }),
+    Object.freeze({ frequency: 784, offset: 0.24, duration: 0.34, volume: 0.15 }),
+    Object.freeze({ frequency: 1046, offset: 0.42, duration: 0.52, volume: 0.15 }),
   ]),
   fail: Object.freeze([
     Object.freeze({ frequency: 220, duration: 0.25, volume: 0.16 }),

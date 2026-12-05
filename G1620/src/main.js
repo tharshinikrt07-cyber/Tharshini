@@ -48,6 +48,7 @@ import {
   renderLevelSelect,
   renderOutcome,
   renderPauseOverlay,
+  getHoveredLevel,
   selectLevelFromInput,
   selectOutcomeAction,
   selectPauseAction,
@@ -93,6 +94,7 @@ let elapsedSeconds = 0;
 let animationSeconds = 0;
 let screenEnteredAt = 0;
 let previousFrameTime = null;
+let hoveredLevel = null;
 
 function transitionTo(screen) {
   gameState = transitionGameState(gameState, screen);
@@ -227,9 +229,15 @@ function update(deltaSeconds) {
     elapsedSeconds += deltaSeconds;
   }
   const input = inputController.getSnapshot();
+  if (gameState.screen !== GAME_STATES.MENU) {
+    hoveredLevel = null;
+  }
 
   if (input.actionsPressed.has("toggleAudio")) {
-    audioManager.toggle();
+    const soundEnabled = audioManager.toggle();
+    if (soundEnabled) {
+      audioManager.playEffect("toggle");
+    }
     persistProgress();
   }
 
@@ -272,6 +280,7 @@ function update(deltaSeconds) {
       returnToLevelSelect();
     } else if (outcomeAction === "continue") {
       transitionTo(GAME_STATES.GAME_COMPLETE);
+      audioManager.playEffect("gameComplete");
     }
     return;
   }
@@ -290,6 +299,18 @@ function update(deltaSeconds) {
   }
 
   if (gameState.screen === GAME_STATES.MENU) {
+    const nextHoveredLevel = getHoveredLevel(
+      input.pointer,
+      canvasWidth,
+      canvasHeight,
+    );
+    if (nextHoveredLevel !== hoveredLevel) {
+      hoveredLevel = nextHoveredLevel;
+      if (hoveredLevel !== null) {
+        audioManager.playEffect("menuHover");
+      }
+    }
+
     const selectedLevel = selectLevelFromInput(
       input,
       canvasWidth,
@@ -298,6 +319,7 @@ function update(deltaSeconds) {
     if (selectedLevel === null) {
       return;
     }
+    hoveredLevel = null;
     resetLevel(selectedLevel);
     transitionTo(GAME_STATES.PLAYING);
     audioManager.playEffect("start");
@@ -501,6 +523,8 @@ function render() {
       bestScores,
       audioManager.isEnabled(),
       saveNotice,
+      hoveredLevel,
+      animationSeconds,
     );
     canvas.dataset.screen = gameState.screen;
     return;

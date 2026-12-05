@@ -65,6 +65,30 @@ export function getLevelSelectButtons(width, height) {
   return getMenuLayout(width, height).buttons;
 }
 
+function getLevelSelectButtonAtPosition(x, y, width, height) {
+  return getLevelSelectButtons(width, height).find(
+    ({ x: buttonX, y: buttonY, width: buttonWidth, height: buttonHeight }) =>
+      x >= buttonX &&
+      x <= buttonX + buttonWidth &&
+      y >= buttonY &&
+      y <= buttonY + buttonHeight,
+  );
+}
+
+export function getHoveredLevel(pointer, width, height) {
+  if (!pointer || !pointer.inside) {
+    return null;
+  }
+
+  const button = getLevelSelectButtonAtPosition(
+    pointer.x,
+    pointer.y,
+    width,
+    height,
+  );
+  return button ? button.level : null;
+}
+
 export function selectLevelFromInput(input, width, height) {
   if (input.actionsPressed.has("startLevelTwo")) {
     return 2;
@@ -90,12 +114,11 @@ export function selectLevelFromInput(input, width, height) {
     return null;
   }
 
-  const button = getLevelSelectButtons(width, height).find(
-    ({ x, y, width: buttonWidth, height: buttonHeight }) =>
-      input.pointer.x >= x &&
-      input.pointer.x <= x + buttonWidth &&
-      input.pointer.y >= y &&
-      input.pointer.y <= y + buttonHeight,
+  const button = getLevelSelectButtonAtPosition(
+    input.pointer.x,
+    input.pointer.y,
+    width,
+    height,
   );
 
   return button ? button.level : null;
@@ -226,11 +249,30 @@ function drawPanel(context, bounds, accent = BORDER) {
   );
 }
 
-function drawLevelCard(context, button, description, completion, fontSize) {
+function drawLevelCard(
+  context,
+  button,
+  description,
+  completion,
+  fontSize,
+  isHovered,
+  animationSeconds,
+) {
+  context.save();
+  context.shadowColor = isHovered
+    ? "rgba(143, 67, 56, 0.55)"
+    : "transparent";
+  context.shadowBlur = isHovered
+    ? 4 + (Math.sin(animationSeconds * 5) + 1) * 2
+    : 0;
   context.fillStyle = "#ecdfbd";
   context.fillRect(button.x, button.y, button.width, button.height);
-  context.strokeStyle = completion ? "#557b62" : BORDER;
-  context.lineWidth = 1.6;
+  context.strokeStyle = isHovered
+    ? ACCENT
+    : completion
+      ? "#557b62"
+      : BORDER;
+  context.lineWidth = isHovered ? 2.2 : 1.6;
   context.strokeRect(button.x, button.y, button.width, button.height);
   context.textAlign = "center";
   context.textBaseline = "middle";
@@ -265,6 +307,7 @@ function drawLevelCard(context, button, description, completion, fontSize) {
     button.y + button.height * 0.82,
     button.width - 16,
   );
+  context.restore();
 }
 
 export function renderLevelSelect(
@@ -275,6 +318,8 @@ export function renderLevelSelect(
   bestScores,
   soundEnabled,
   saveNotice,
+  hoveredLevel = null,
+  animationSeconds = 0,
 ) {
   if (width <= 0 || height <= 0) {
     return;
@@ -314,6 +359,8 @@ export function renderLevelSelect(
     "Calm chart | No storms",
     completionLabel(1),
     fontSize,
+    hoveredLevel === 1,
+    animationSeconds,
   );
   drawLevelCard(
     context,
@@ -321,6 +368,8 @@ export function renderLevelSelect(
     "Three linked nodes | Shifting storms",
     completionLabel(2),
     fontSize,
+    hoveredLevel === 2,
+    animationSeconds,
   );
   drawLevelCard(
     context,
@@ -328,6 +377,8 @@ export function renderLevelSelect(
     "Three pantographs | Switch between rigs",
     completionLabel(3),
     fontSize,
+    hoveredLevel === 3,
+    animationSeconds,
   );
   drawLevelCard(
     context,
@@ -335,6 +386,8 @@ export function renderLevelSelect(
     "Faster storms | Scarce venting",
     completionLabel(4),
     fontSize,
+    hoveredLevel === 4,
+    animationSeconds,
   );
   drawLevelCard(
     context,
@@ -342,6 +395,8 @@ export function renderLevelSelect(
     "Three rigs | Storms | Scarce venting",
     completionLabel(5),
     fontSize,
+    hoveredLevel === 5,
+    animationSeconds,
   );
 
   context.fillStyle = INK;
