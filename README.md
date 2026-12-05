@@ -1,72 +1,69 @@
 # G1620: Compass Pantograph
 
-G1620 is a single-screen, 2D resource-management game made with HTML5 Canvas
-and vanilla JavaScript. Operate a brass pantograph, trace chart blueprints onto
-giant walls, and keep the fictional pressure gauge below its redline.
+G1620 is a single-screen 2D game made with HTML5 Canvas and vanilla JavaScript.
+Operate a brass pantograph, trace blueprints onto giant walls, and keep central
+pressure below its redline.
+
+## Levels
+
+- **Level 1 - Guided Passage:** Learn to turn, adjust scale, and trace on a
+  calm chart.
+- **Level 2 - Storm Route:** Chart three linked nodes while shifting storms
+  periodically block the tracing route.
+- **Level 3 - Multi-Rig Passage:** Switch between three independent
+  pantographs and chart each wall.
+- **Level 4 - Scarce Supply:** Chart three stormy nodes with faster storms and
+  a limited six-second vent reserve.
+- **Level 5 - Final Storm Passage:** Combine three switchable pantographs,
+  faster storms, and limited venting; finish the atlas after charting every rig.
+
+Levels require at least 40% coverage on each wall or node. Pressure rises while
+turning, changing scale, and tracing. The run ends at the 90% redline. Levels 4
+and 5 share a six-second vent reserve.
 
 ## Run the game
 
-1. Open this repository in VS Code.
-2. Open `G1620/index.html` with the Live Server extension.
-3. Use the level cards or keyboard to begin. No build step or npm packages are
-   required.
+- Double-click [`G1620/index.html`](G1620/index.html) to open the game in a
+  browser.
+- Or open this repository in VS Code, open `G1620/index.html`, and choose **Go
+  Live**.
 
-Serving the files over HTTP is recommended for browser module and local-save
-support.
-
-## Objective and levels
-
-- **Level 1 - Guided Passage:** Follow the three-step tutorial on a calm chart
-  and trace at least 40% of the wall.
-- **Level 2 - Storm Route:** Trace at least 40% on each of three linked nodes.
-  Shifting storms can block the needle-to-wall route; turn and reposition to
-  find a clear path.
-- **Level 3 - Multi-Rig Passage:** Trace at least 40% on each of three
-  independent pantographs. Switch rigs while preserving each rig's trace.
-- **Level 4 - Scarce Supply:** Chart three nodes through storms that move twice
-  as fast as Level 2. Venting is limited to a six-second reserve for the run.
-- **Level 5 - Final Storm Passage:** Switch between three independent
-  pantographs while storms move twice as fast and venting remains limited to
-  six seconds. Chart all three rigs, then continue to the game-complete screen.
-- Manage central pressure while turning, changing scale, and tracing. Hold
-  **V** to vent; Levels 4 and 5 have only six seconds of venting available.
-  The redline is 90%.
-- Final score combines coverage, completed walls/nodes, and remaining pressure
-  reserve.
+No build step, npm packages, or framework are required. Go Live is recommended
+if your browser restricts local-file modules or local storage.
 
 ## Controls
 
 | Action | Keyboard | Mouse |
 | --- | --- | --- |
-| Start Level 1 | Enter or Space from the level select | Click the Level 1 card |
-| Start Level 2 | L from the level select | Click the Level 2 card |
-| Start Level 3 | 3 from the level select | Click the Level 3 card |
-| Start Level 4 | 4 from the level select | Click the Level 4 card |
-| Start Level 5 | 5 from the level select | Click the Level 5 card |
+| Start Level 1 | Enter or Space from level select | Click its card |
+| Start Level 2 | L from level select | Click its card |
+| Start Levels 3-5 | 3, 4, or 5 from level select | Click the level card |
 | Turn the needle | A/D or Left/Right | Left-drag to aim and trace |
 | Change scale | W/S or Up/Down | - |
 | Trace a blueprint | Hold Space while turning | Hold and drag the left button |
 | Clear the current trace | - | Right-click |
 | Vent pressure | Hold V | - |
 | Pause or resume | P or Escape | Use the pause dialog |
-| Restart the current run | R | Use the result or pause dialog |
+| Restart the run | R | Use the pause or result dialog |
 | Return to level select | M from pause or result screens | Use the dialog button |
+| Select a Level 2 or 4 node | 1-3, or Tab for the next incomplete node | Click near its rig pivot |
+| Select a Level 3 or 5 pantograph | 1-3, or Tab for the next incomplete rig | Click near its pivot |
 | Continue after the Level 5 win | Enter or Space | Click Complete Atlas |
 | Toggle sound | B | - |
-| Select a Level 2 node | 1-3, or Tab for the next incomplete node | Click near a node's rig pivot |
-| Select a Level 3 pantograph | 1-3, or Tab for the next incomplete rig | Click near a pantograph's pivot |
-| Select a Level 4 node | 1-3, or Tab for the next incomplete node | Click near a node's rig pivot |
-| Select a Level 5 pantograph | 1-3, or Tab for the next incomplete rig | Click near a pantograph's pivot |
+
+## Score
+
+- **Run score** = 10 points per percentage point of total wall coverage, plus
+  250 points for each completed wall or node.
+- **Final score** = run score, plus 2 points for each percentage point of
+  pressure remaining at the end of the run.
 
 ## Saves and audio
 
-Best scores, completed levels, and the sound setting are stored in the browser's
-local storage for the current browser profile. If storage is unavailable or
-invalid, the game reports that in the level-select screen and remains playable.
-
-Audio is generated with the Web Audio API and starts after a user gesture.
-Press **B** to mute or restore it. The game remains playable without audio
-support.
+Best scores, completed levels, and the sound setting are stored in browser
+local storage. If storage is unavailable or invalid, the game reports it in the
+level-select screen and remains playable. Audio uses the Web Audio API and
+starts after a user gesture; press **B** to mute or restore it.
 
 ## Project layout
 
@@ -75,5 +72,4 @@ support.
 - `G1620/src/` - Game state, controls, tracing, pantograph, levels, pressure,
   storms, audio, saves, and rendering
 
-All game visuals are drawn at runtime; no frameworks or external game assets
-are required.
+All game visuals are drawn at runtime; no external game assets are required.
