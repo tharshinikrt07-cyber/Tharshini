@@ -55,7 +55,8 @@ style.
   reject Levels 3-5 until implemented, extend saved-score/completion validation
   to five levels while accepting existing two-level saves, and record the
   remaining level work below. Do not expose unfinished levels in the menu.
-- **Phase 22:** Add switchable multiple pantographs for Level 3.
+- **Phase 22:** Add three independent Level 3 pantographs, with 1-3 for direct
+  selection and Tab for cycling. Keep the unfinished level out of the menu.
 - **Phase 23:** Add Level 3's chart layout, HUD, win/lose handling, and instant
   restart.
 - **Phase 24:** Add Level 4 resource scarcity and faster declination storms.

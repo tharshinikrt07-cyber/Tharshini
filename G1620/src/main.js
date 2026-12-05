@@ -76,6 +76,7 @@ export const blueprintTrace = createBlueprintTrace();
 export const pressureSystem = createPressureSystem();
 export let levelOneProgress = createLevelOneProgress();
 export let levelTwoState = null;
+export let levelThreeState = null;
 export let activeLevel = 1;
 let canvasWidth = 0;
 let canvasHeight = 0;
@@ -108,6 +109,7 @@ function resetLevel(level) {
   clearBlueprintTrace(blueprintTrace);
   levelOneProgress = levelState.levelOneProgress;
   levelTwoState = levelState.levelTwoState;
+  levelThreeState = levelState.levelThreeState;
 }
 
 function getRunScore() {
