@@ -23,8 +23,11 @@ support.
   find a clear path.
 - **Level 3 - Multi-Rig Passage:** Trace at least 40% on each of three
   independent pantographs. Switch rigs while preserving each rig's trace.
+- **Level 4 - Scarce Supply:** Chart three nodes through storms that move twice
+  as fast as Level 2. Venting is limited to a six-second reserve for the run.
 - Manage central pressure while turning, changing scale, and tracing. Hold
-  **V** to vent. The redline is 90%.
+  **V** to vent; Level 4 has only six seconds of venting available. The
+  redline is 90%.
 - Final score combines coverage, completed walls/nodes, and remaining pressure
   reserve.
 
@@ -35,6 +38,7 @@ support.
 | Start Level 1 | Enter or Space from the level select | Click the Level 1 card |
 | Start Level 2 | L from the level select | Click the Level 2 card |
 | Start Level 3 | 3 from the level select | Click the Level 3 card |
+| Start Level 4 | 4 from the level select | Click the Level 4 card |
 | Turn the needle | A/D or Left/Right | Left-drag to aim and trace |
 | Change scale | W/S or Up/Down | - |
 | Trace a blueprint | Hold Space while turning | Hold and drag the left button |
@@ -46,6 +50,7 @@ support.
 | Toggle sound | B | - |
 | Select a Level 2 node | 1-3, or Tab for the next incomplete node | Click near a node's rig pivot |
 | Select a Level 3 pantograph | 1-3, or Tab for the next incomplete rig | Click near a pantograph's pivot |
+| Select a Level 4 node | 1-3, or Tab for the next incomplete node | Click near a node's rig pivot |
 
 ## Saves and audio
 

@@ -10,6 +10,7 @@ export const CONTROL_BINDINGS = Object.freeze({
   toggleAudio: Object.freeze(["KeyB"]),
   startLevelTwo: Object.freeze(["KeyL"]),
   startLevelThree: Object.freeze(["Digit3"]),
+  startLevelFour: Object.freeze(["Digit4"]),
   selectNodeOne: Object.freeze(["Digit1"]),
   selectNodeTwo: Object.freeze(["Digit2"]),
   selectNodeThree: Object.freeze(["Digit3"]),

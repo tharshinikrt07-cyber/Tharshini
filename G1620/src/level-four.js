@@ -6,6 +6,7 @@ export const LEVEL_FOUR_VENT_RESERVE_SECONDS = 6;
 export function createLevelFourState() {
   return {
     ...createLevelTwoState(LEVEL_FOUR_STORM_SPEED_MULTIPLIER),
+    levelNumber: 4,
     ventReserveSeconds: LEVEL_FOUR_VENT_RESERVE_SECONDS,
   };
 }

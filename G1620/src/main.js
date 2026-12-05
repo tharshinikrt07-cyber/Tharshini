@@ -126,7 +126,9 @@ function getRunScore() {
       ? levelTwoState.nodes
       : activeLevel === 3
         ? levelThreeState.pantographs
-        : null;
+        : activeLevel === 4
+          ? levelFourState.nodes
+          : null;
   const coverage = nodes
     ? nodes.reduce((total, node) => total + node.accuracy, 0)
     : levelOneProgress.accuracy;
@@ -288,15 +290,20 @@ function update(deltaSeconds) {
     return;
   }
 
-  const movement =
+  const stormRouteState =
     activeLevel === 2
-      ? updateLevelTwoRig(
-          levelTwoState,
-          input,
-          deltaSeconds,
-          canvasWidth,
-          canvasHeight,
-        )
+      ? levelTwoState
+      : activeLevel === 4
+        ? levelFourState
+        : null;
+  const movement = stormRouteState
+    ? updateLevelTwoRig(
+        stormRouteState,
+        input,
+        deltaSeconds,
+        canvasWidth,
+        canvasHeight,
+      )
       : activeLevel === 3
         ? updateLevelThreeRig(
             levelThreeState,
@@ -308,11 +315,10 @@ function update(deltaSeconds) {
         : updateLevelOneRig(input, deltaSeconds);
   const traceStarted =
     input.buttonsPressed.has(0) || input.actionsPressed.has("confirm");
-  if (
-    traceStarted &&
-    (activeLevel !== 2 ||
-      !levelTwoState.nodes[levelTwoState.activeNodeIndex].stormSystem.blocked)
-  ) {
+  const activeStormBlocked =
+    stormRouteState &&
+    stormRouteState.nodes[stormRouteState.activeNodeIndex].stormSystem.blocked;
+  if (traceStarted && !activeStormBlocked) {
     audioManager.playEffect("trace");
   }
   const ventRequested = input.actionsDown.has("vent");
@@ -348,24 +354,24 @@ function update(deltaSeconds) {
     return;
   }
 
-  if (activeLevel === 2) {
-    const completedBefore = levelTwoState.nodes.filter(
+  if (stormRouteState) {
+    const completedBefore = stormRouteState.nodes.filter(
       (node) => node.completed,
     ).length;
     updateLevelTwo(
-      levelTwoState,
+      stormRouteState,
       input,
       deltaSeconds,
       canvasWidth,
       canvasHeight,
     );
-    const completedAfter = levelTwoState.nodes.filter(
+    const completedAfter = stormRouteState.nodes.filter(
       (node) => node.completed,
     ).length;
     if (completedAfter > completedBefore) {
       audioManager.playEffect("node");
     }
-    if (levelTwoState.completed) {
+    if (stormRouteState.completed) {
       finishRun(GAME_STATES.LEVEL_COMPLETE);
     }
     return;
@@ -421,14 +427,17 @@ function render() {
   const isMenu = gameState.screen === GAME_STATES.MENU;
   const isLevelTwo = !isMenu && activeLevel === 2 && levelTwoState;
   const isLevelThree = !isMenu && activeLevel === 3 && levelThreeState;
-  const hasCustomWalls = isLevelTwo || isLevelThree;
+  const isLevelFour = !isMenu && activeLevel === 4 && levelFourState;
+  const hasCustomWalls = isLevelTwo || isLevelThree || isLevelFour;
   renderSeaChart(context, canvasWidth, canvasHeight, elapsedSeconds, {
     drawWall: !hasCustomWalls,
     sectorLabel: isLevelTwo
       ? "DECLINATION STORMS - SECTOR 02"
       : isLevelThree
         ? "MULTI-RIG PASSAGE - SECTOR 03"
-        : "CALM TIDE - SECTOR 01",
+        : isLevelFour
+          ? "SCARCE SUPPLY - SECTOR 04"
+          : "CALM TIDE - SECTOR 01",
   });
 
   if (isMenu) {
@@ -446,10 +455,10 @@ function render() {
   }
 
   renderPressureGauge(context, pressureSystem, canvasWidth, canvasHeight);
-  if (isLevelTwo) {
+  if (isLevelTwo || isLevelFour) {
     renderLevelTwo(
       context,
-      levelTwoState,
+      isLevelTwo ? levelTwoState : levelFourState,
       gameState.screen,
       canvasWidth,
       canvasHeight,
@@ -511,7 +520,9 @@ function render() {
       : activeLevel === 3
         ? levelThreeState.pantographs.filter((pantograph) => pantograph.completed)
             .length
-        : Number(levelOneProgress.completed);
+        : activeLevel === 4
+          ? levelFourState.nodes.filter((node) => node.completed).length
+          : Number(levelOneProgress.completed);
   const coverage =
     activeLevel === 2
       ? levelTwoState.nodes[levelTwoState.activeNodeIndex].accuracy
@@ -519,13 +530,17 @@ function render() {
         ? levelThreeState.pantographs[
             levelThreeState.activePantographIndex
           ].accuracy
-        : levelOneProgress.accuracy;
+        : activeLevel === 4
+          ? levelFourState.nodes[levelFourState.activeNodeIndex].accuracy
+          : levelOneProgress.accuracy;
   const nodeCount =
     activeLevel === 2
       ? levelTwoState.nodes.length
       : activeLevel === 3
         ? levelThreeState.pantographs.length
-        : 1;
+        : activeLevel === 4
+          ? levelFourState.nodes.length
+          : 1;
   renderGameHud(
     context,
     canvasWidth,

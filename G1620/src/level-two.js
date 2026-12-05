@@ -321,6 +321,8 @@ function drawNodeCompletionEffect(context, node, origin) {
 }
 
 function drawLevelTwoStatus(context, state, screen, width, height) {
+  const levelNumber = state.levelNumber || 2;
+  const hasVentReserve = Number.isFinite(state.ventReserveSeconds);
   const compact = width < 520;
   const fontSize = Math.max(8, Math.min(11, width * 0.014));
   const panelWidth = Math.min(
@@ -352,38 +354,47 @@ function drawLevelTwoStatus(context, state, screen, width, height) {
 
   if (screen === GAME_STATES.LEVEL_COMPLETE) {
     context.fillText(
-      "NETWORK CHARTED - ALL THREE NODES COMPLETE",
+      levelNumber === 4
+        ? "SUPPLY ROUTE CHARTED - ALL THREE NODES COMPLETE"
+        : "NETWORK CHARTED - ALL THREE NODES COMPLETE",
       panelX + 9,
       panelY + fontSize * 1.15,
+      panelWidth - 18,
     );
     context.fillStyle = "#514733";
     context.fillText(
-      "Press R to replay the storm route.",
+      levelNumber === 4
+        ? "Press R to replay the scarce supply route."
+        : "Press R to replay the storm route.",
       panelX + 9,
       panelY + fontSize * 2.7,
+      panelWidth - 18,
     );
     context.restore();
     return;
   }
 
   context.fillText(
-    `LEVEL 2 - NODE ${state.activeNodeIndex + 1} OF ${state.nodes.length}`,
+    `LEVEL ${levelNumber} - NODE ${state.activeNodeIndex + 1} OF ${state.nodes.length}`,
     panelX + 9,
     panelY + fontSize * 1.1,
+    panelWidth - 18,
   );
   context.fillStyle = "#514733";
   context.fillText(
-    compact
-      ? `Coverage ${node.accuracy}% / ${LEVEL_TWO_ACCURACY_GOAL}%`
-      : `Coverage ${node.accuracy}% / ${LEVEL_TWO_ACCURACY_GOAL}% | 1-3, TAB or click to switch`,
+    `Coverage ${node.accuracy}% / ${LEVEL_TWO_ACCURACY_GOAL}%${
+      hasVentReserve ? ` | VENT ${state.ventReserveSeconds.toFixed(1)}s` : ""
+    }`,
     panelX + 9,
     panelY + fontSize * 2.35,
+    panelWidth - 18,
   );
   context.fillStyle = node.stormSystem.blocked ? "#8f4338" : "#514733";
   context.fillText(
     stormMessage,
     panelX + 9,
     panelY + fontSize * 3.6,
+    panelWidth - 18,
   );
 
   const markerY = panelY + panelHeight - 8;
@@ -439,7 +450,9 @@ export function renderLevelTwo(
       context,
       layout.wallBounds,
       labelSize,
-      `LINKED NODE ${index + 1}`,
+      state.levelNumber === 4
+        ? `SCARCE SUPPLY NODE ${index + 1}`
+        : `LINKED NODE ${index + 1}`,
     );
     context.save();
     context.beginPath();
