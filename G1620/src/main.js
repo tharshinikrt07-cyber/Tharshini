@@ -25,11 +25,11 @@ import {
   updateLevelOneProgress,
 } from "./level-one.js";
 import {
-  createLevelTwoState,
   renderLevelTwo,
   updateLevelTwo,
   updateLevelTwoRig,
 } from "./level-two.js";
+import { createLevelState } from "./level-loader.js";
 import {
   createPressureSystem,
   PRESSURE_REDLINE,
@@ -98,6 +98,7 @@ function persistProgress() {
 }
 
 function resetLevel(level) {
+  const levelState = createLevelState(level);
   activeLevel = level;
   audioManager.setPaused(false);
   pressureSystem.value = 0;
@@ -105,8 +106,8 @@ function resetLevel(level) {
   pantographRig.azimuth = 0;
   pantographRig.scale = 1;
   clearBlueprintTrace(blueprintTrace);
-  levelOneProgress = createLevelOneProgress();
-  levelTwoState = level === 2 ? createLevelTwoState() : null;
+  levelOneProgress = levelState.levelOneProgress;
+  levelTwoState = levelState.levelTwoState;
 }
 
 function getRunScore() {

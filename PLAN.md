@@ -11,9 +11,10 @@
 Build a single-screen 2D resource-management game in HTML5 Canvas and vanilla
 JavaScript. Players use an azimuth-needle pantograph to trace miniature
 blueprints onto giant walls while managing a fictional pressure gauge and,
-in the advanced level, shifting declination storms. The game will have two
-playable levels, keyboard and mouse controls, clear completion and failure
-states, and instant restart, with an antique cartographer visual style.
+across five levels, multiple pantographs, scarce resources, and shifting
+declination storms. The game has keyboard and mouse controls, clear completion
+and failure states, and instant restart, with an antique cartographer visual
+style.
 
 ## Controlled implementation sequence
 
@@ -37,6 +38,35 @@ states, and instant restart, with an antique cartographer visual style.
 18. Audio, animations and save system
 19. Testing and optimization
 20. Final polish and release
+21. Plan Levels 3-5 and extend the level loader to five IDs
+22. Add Level 3 multi-pantograph switching mechanics
+23. Build Level 3 layout, outcomes, restart, and HUD
+24. Add Level 4 scarce resources and faster declination storms
+25. Build and balance Level 4
+26. Combine multi-pantograph, scarcity, and storms for Level 5
+27. Build Level 5 and the game-complete screen
+28. Polish sounds, animations, menu, and level select
+29. Fix bugs and balance difficulty across all five levels
+30. Finalize README, run instructions, and zip packaging
+
+## Five-level implementation plan
+
+- **Phase 21:** Preserve Levels 1-2; add a five-ID loader boundary, explicitly
+  reject Levels 3-5 until implemented, extend saved-score/completion validation
+  to five levels while accepting existing two-level saves, and record the
+  remaining level work below. Do not expose unfinished levels in the menu.
+- **Phase 22:** Add switchable multiple pantographs for Level 3.
+- **Phase 23:** Add Level 3's chart layout, HUD, win/lose handling, and instant
+  restart.
+- **Phase 24:** Add Level 4 resource scarcity and faster declination storms.
+- **Phase 25:** Add Level 4's layout and outcomes, restart behavior, and balance.
+- **Phase 26:** Combine multi-pantograph switching, scarce resources, and
+  storms for Level 5.
+- **Phase 27:** Complete Level 5 and add a distinct game-complete screen.
+- **Phase 28:** Polish sound and animation, and add the finished menu and level
+  select.
+- **Phase 29:** Fix bugs and balance difficulty across all five levels.
+- **Phase 30:** Clean the README, document run instructions, and package a zip.
 
 ## Working rules
 

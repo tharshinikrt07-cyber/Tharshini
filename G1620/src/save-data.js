@@ -1,10 +1,24 @@
+import { MAX_LEVELS } from "./level-loader.js";
+
 const STORAGE_KEY = "g1620.progress.v1";
 const SAVE_VERSION = 1;
 const MAX_SAVED_SCORE = 10000000;
 
+function createBestScores() {
+  return Object.fromEntries(
+    Array.from({ length: MAX_LEVELS }, (_, index) => [index + 1, 0]),
+  );
+}
+
+function isValidScore(score) {
+  return (
+    Number.isSafeInteger(score) && score >= 0 && score <= MAX_SAVED_SCORE
+  );
+}
+
 function createDefaultSaveData(notice = "") {
   return {
-    bestScores: { 1: 0, 2: 0 },
+    bestScores: createBestScores(),
     completedLevels: [],
     soundEnabled: true,
     notice,
@@ -17,14 +31,16 @@ function isValidSaveData(data) {
     typeof data === "object" &&
     data.version === SAVE_VERSION &&
     data.bestScores &&
-    Number.isSafeInteger(data.bestScores[1]) &&
-    data.bestScores[1] >= 0 &&
-    data.bestScores[1] <= MAX_SAVED_SCORE &&
-    Number.isSafeInteger(data.bestScores[2]) &&
-    data.bestScores[2] >= 0 &&
-    data.bestScores[2] <= MAX_SAVED_SCORE &&
+    isValidScore(data.bestScores[1]) &&
+    isValidScore(data.bestScores[2]) &&
+    Array.from({ length: MAX_LEVELS - 2 }, (_, index) => index + 3).every(
+      (level) =>
+        !(level in data.bestScores) || isValidScore(data.bestScores[level]),
+    ) &&
     Array.isArray(data.completedLevels) &&
-    data.completedLevels.every((level) => level === 1 || level === 2) &&
+    data.completedLevels.every(
+      (level) => Number.isInteger(level) && level >= 1 && level <= MAX_LEVELS,
+    ) &&
     typeof data.soundEnabled === "boolean"
   );
 }
@@ -49,7 +65,7 @@ export function loadSaveData() {
     }
 
     return {
-      bestScores: { ...data.bestScores },
+      bestScores: { ...createBestScores(), ...data.bestScores },
       completedLevels: [...new Set(data.completedLevels)],
       soundEnabled: data.soundEnabled,
       notice: "",
@@ -63,7 +79,12 @@ export function loadSaveData() {
 export function saveProgress({ bestScores, completedLevels, soundEnabled }) {
   const data = {
     version: SAVE_VERSION,
-    bestScores: { 1: bestScores[1], 2: bestScores[2] },
+    bestScores: Object.fromEntries(
+      Array.from(
+        { length: MAX_LEVELS },
+        (_, index) => [index + 1, bestScores[index + 1]],
+      ),
+    ),
     completedLevels: [...new Set(completedLevels)],
     soundEnabled,
   };

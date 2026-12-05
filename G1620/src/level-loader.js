@@ -1,0 +1,34 @@
+import { createLevelOneProgress } from "./level-one.js";
+import { createLevelTwoState } from "./level-two.js";
+
+export const MAX_LEVELS = 5;
+
+const levelLoaders = new Map([
+  [
+    1,
+    () => ({
+      levelOneProgress: createLevelOneProgress(),
+      levelTwoState: null,
+    }),
+  ],
+  [
+    2,
+    () => ({
+      levelOneProgress: createLevelOneProgress(),
+      levelTwoState: createLevelTwoState(),
+    }),
+  ],
+]);
+
+export function createLevelState(level) {
+  if (!Number.isInteger(level) || level < 1 || level > MAX_LEVELS) {
+    throw new RangeError(`Level number must be between 1 and ${MAX_LEVELS}.`);
+  }
+
+  const loadLevel = levelLoaders.get(level);
+  if (!loadLevel) {
+    throw new Error(`Level ${level} has not been implemented yet.`);
+  }
+
+  return loadLevel();
+}
