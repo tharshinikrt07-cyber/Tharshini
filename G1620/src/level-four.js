@@ -1,7 +1,13 @@
 import { createLevelTwoState } from "./level-two.js";
+import {
+  consumeScarceVentReserve,
+  SCARCE_VENT_RESERVE_SECONDS,
+} from "./vent-reserve.js";
 
 export const LEVEL_FOUR_STORM_SPEED_MULTIPLIER = 2;
-export const LEVEL_FOUR_VENT_RESERVE_SECONDS = 6;
+export const LEVEL_FOUR_VENT_RESERVE_SECONDS =
+  SCARCE_VENT_RESERVE_SECONDS;
+export { consumeScarceVentReserve as consumeLevelFourVentReserve };
 
 export function createLevelFourState() {
   return {
@@ -9,30 +15,4 @@ export function createLevelFourState() {
     levelNumber: 4,
     ventReserveSeconds: LEVEL_FOUR_VENT_RESERVE_SECONDS,
   };
-}
-
-export function consumeLevelFourVentReserve(
-  state,
-  isVenting,
-  deltaSeconds,
-) {
-  if (
-    !state ||
-    !Number.isFinite(state.ventReserveSeconds) ||
-    state.ventReserveSeconds < 0 ||
-    state.ventReserveSeconds > LEVEL_FOUR_VENT_RESERVE_SECONDS ||
-    typeof isVenting !== "boolean" ||
-    !Number.isFinite(deltaSeconds) ||
-    deltaSeconds < 0
-  ) {
-    throw new TypeError("Level 4 resource updates require valid state and timing.");
-  }
-
-  if (!isVenting || deltaSeconds === 0 || state.ventReserveSeconds === 0) {
-    return 0;
-  }
-
-  const ventingSeconds = Math.min(deltaSeconds, state.ventReserveSeconds);
-  state.ventReserveSeconds -= ventingSeconds;
-  return ventingSeconds;
 }

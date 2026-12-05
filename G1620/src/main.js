@@ -34,7 +34,8 @@ import {
   updateLevelThree,
   updateLevelThreeRig,
 } from "./level-three.js";
-import { consumeLevelFourVentReserve } from "./level-four.js";
+import { updateLevelFive } from "./level-five.js";
+import { consumeScarceVentReserve } from "./vent-reserve.js";
 import { createLevelState } from "./level-loader.js";
 import {
   createPressureSystem,
@@ -84,6 +85,7 @@ export let levelOneProgress = createLevelOneProgress();
 export let levelTwoState = null;
 export let levelThreeState = null;
 export let levelFourState = null;
+export let levelFiveState = null;
 export let activeLevel = 1;
 let canvasWidth = 0;
 let canvasHeight = 0;
@@ -118,6 +120,7 @@ function resetLevel(level) {
   levelTwoState = levelState.levelTwoState;
   levelThreeState = levelState.levelThreeState;
   levelFourState = levelState.levelFourState || null;
+  levelFiveState = levelState.levelFiveState || null;
 }
 
 function getRunScore() {
@@ -128,7 +131,9 @@ function getRunScore() {
         ? levelThreeState.pantographs
         : activeLevel === 4
           ? levelFourState.nodes
-          : null;
+          : activeLevel === 5
+            ? levelFiveState.pantographs
+            : null;
   const coverage = nodes
     ? nodes.reduce((total, node) => total + node.accuracy, 0)
     : levelOneProgress.accuracy;
@@ -296,6 +301,12 @@ function update(deltaSeconds) {
       : activeLevel === 4
         ? levelFourState
         : null;
+  const multiRigState =
+    activeLevel === 3
+      ? levelThreeState
+      : activeLevel === 5
+        ? levelFiveState
+        : null;
   const movement = stormRouteState
     ? updateLevelTwoRig(
         stormRouteState,
@@ -304,9 +315,9 @@ function update(deltaSeconds) {
         canvasWidth,
         canvasHeight,
       )
-      : activeLevel === 3
+      : multiRigState
         ? updateLevelThreeRig(
-            levelThreeState,
+            multiRigState,
             input,
             deltaSeconds,
             canvasWidth,
@@ -318,18 +329,25 @@ function update(deltaSeconds) {
   const activeStormBlocked =
     stormRouteState &&
     stormRouteState.nodes[stormRouteState.activeNodeIndex].stormSystem.blocked;
-  if (traceStarted && !activeStormBlocked) {
+  const activePantographStormBlocked =
+    multiRigState &&
+    activeLevel === 5 &&
+    multiRigState.pantographs[
+      multiRigState.activePantographIndex
+    ].stormSystem.blocked;
+  if (traceStarted && !activeStormBlocked && !activePantographStormBlocked) {
     audioManager.playEffect("trace");
   }
   const ventRequested = input.actionsDown.has("vent");
+  const scarceVentLevel = activeLevel === 4 || activeLevel === 5;
   const isVenting =
-    activeLevel === 4
+    scarceVentLevel
       ? ventRequested && pressureSystem.value > 0
       : ventRequested;
   const ventingSeconds =
-    activeLevel === 4
-      ? consumeLevelFourVentReserve(
-          levelFourState,
+    scarceVentLevel
+      ? consumeScarceVentReserve(
+          activeLevel === 4 ? levelFourState : levelFiveState,
           isVenting,
           deltaSeconds,
         )
@@ -389,6 +407,23 @@ function update(deltaSeconds) {
       audioManager.playEffect("node");
     }
     if (levelThreeState.completed) {
+      finishRun(GAME_STATES.LEVEL_COMPLETE);
+    }
+    return;
+  }
+
+  if (activeLevel === 5) {
+    const pantographCompleted = updateLevelFive(
+      levelFiveState,
+      input,
+      deltaSeconds,
+      canvasWidth,
+      canvasHeight,
+    );
+    if (pantographCompleted) {
+      audioManager.playEffect("node");
+    }
+    if (levelFiveState.completed) {
       finishRun(GAME_STATES.LEVEL_COMPLETE);
     }
     return;

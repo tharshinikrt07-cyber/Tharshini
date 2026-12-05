@@ -2,6 +2,7 @@ import { createLevelOneProgress } from "./level-one.js";
 import { createLevelTwoState } from "./level-two.js";
 import { createLevelThreeState } from "./level-three.js";
 import { createLevelFourState } from "./level-four.js";
+import { createLevelFiveState } from "./level-five.js";
 
 export const MAX_LEVELS = 5;
 
@@ -37,6 +38,15 @@ const levelLoaders = new Map([
       levelTwoState: null,
       levelThreeState: null,
       levelFourState: createLevelFourState(),
+    }),
+  ],
+  [
+    5,
+    () => ({
+      levelOneProgress: createLevelOneProgress(),
+      levelTwoState: null,
+      levelThreeState: null,
+      levelFiveState: createLevelFiveState(),
     }),
   ],
 ]);
